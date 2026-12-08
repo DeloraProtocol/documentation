@@ -139,6 +139,7 @@ See [Customize Widget](/widget/basic-setup/customize-widget) for the full theme-
 | `style` | `React.CSSProperties` | Inline root styles applied after generated CSS variables |
 | `initialSellToken` | `TradeWidgetTokenSelection` | Preselect sell token on first mount |
 | `initialBuyToken` | `TradeWidgetTokenSelection` | Preselect buy token on first mount |
+| `initialSellAmount` | `string` | Prefill sell amount on first mount, as a decimal string in token units, e.g. `"12.5"`. A positive amount starts the usual quote request once token metadata is ready. |
 | `initialSellNetworkId` | `number` | Preselect sell network on first mount |
 | `initialBuyNetworkId` | `number` | Preselect buy network on first mount |
 | `sellNetworkId` | `number` | Requests a sell network change after mount |
@@ -163,6 +164,8 @@ See [Customize Widget](/widget/basic-setup/customize-widget) for the full theme-
 | `onError` | `(payload: TradeWidgetErrorPayload) => void` | Error callback |
 
 See [Widget Events](/widget/advanced-setup/widget-events) for when each callback fires.
+
+`initialSellAmount` uses the same format as `onSellAmountChange`, with a dot as the decimal separator. It is optional and is read on the first mount only. Users can edit or clear the field; later prop changes are ignored until the widget remounts. Omitting it or passing `""` leaves the field empty. Invalid amounts or amounts above the available balance use the widget's normal error display and `onError`. See [Initial selections](/widget/basic-setup/configure-widget#initial-selections) for an example.
 
 ## `TradeWidgetHandle`
 

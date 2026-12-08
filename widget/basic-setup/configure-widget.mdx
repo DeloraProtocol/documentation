@@ -252,7 +252,7 @@ remains the source of truth. See [Wallet & Receiver Management](../advanced-setu
 
 ## Initial selections
 
-You can preselect both networks and tokens.
+You can preselect both networks and tokens and prefill the sell amount.
 
 ```tsx
 <TradeWidget
@@ -267,10 +267,16 @@ You can preselect both networks and tokens.
     chainId: 1000000001,
     address: "11111111111111111111111111111111",
   }}
+  initialSellAmount="0.5"
+  onError={({ source, message }) => console.error(source, message)}
 />
 ```
 
 The `initial*` props are read on the first mount only. If an initial network or token is not available in loaded metadata, the widget reports it through `onError`. The same happens when a host-provided initial selection becomes invalid after filters are applied.
+
+`initialSellAmount?: string` uses the same decimal-string format as `onSellAmountChange`: the example passes 0.5 ETH in token units. Use a dot as the decimal separator, such as `"12.5"`. A positive amount starts the usual quote request automatically once token metadata is ready. Users can edit or clear the amount; changing the prop later does not overwrite their input. Remount the widget to apply another initial amount.
+
+Omitting `initialSellAmount` or passing `""` leaves the field empty. Invalid amounts and amounts above the available balance use the widget's normal error display and `onError`.
 
 ## Control the selected networks from your app
 
