@@ -1,3 +1,51 @@
+import { useApiMetadata, useConnectedChains } from "/snippets/api-metadata.jsx";
+
+const PROVIDER_ICON_BASE = "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/bridges/";
+
+// Based on the API adapter registry and the live provider list for Tron.
+const BUNDLED_PROVIDERS = [
+  ["ACROSS", "Across", "BRIDGE", "across.svg",
+    [1, 10, 56, 130, 137, 143, 480, 999, 1868, 4326, 4663, 5042, 8453, 9745, 42161, 57073, 81457, 534352]],
+  ["RELAY", "Relay", "MULTI", "relay.svg",
+    [1, 10, 25, 56, 100, 130, 137, 143, 146, 324, 480, 747, 999, 1088, 1135, 1329, 1514, 1868, 1923, 2741, 4326, 4663, 5000, 5042, 8453, 9745, 33139, 34443, 42161, 42220, 43111, 43114, 57073, 59144, 80094, 81457, 98866, 534352, 747474, 21000000, 1000000001, 1000000003]],
+  ["MAYAN_SWIFT", "Mayan Swift", "BRIDGE", "mayan.svg",
+    [1, 10, 56, 130, 137, 143, 8453, 42161, 43114, 1000000001]],
+  ["MAYAN_MCTP", "Mayan MCTP", "BRIDGE", "mayan.svg",
+    [1, 10, 56, 130, 137, 143, 999, 8453, 42161, 43114, 1000000001]],
+  ["MAYAN_FAST_MCTP", "Mayan Fast MCTP", "BRIDGE", "mayan.svg",
+    [1, 10, 56, 130, 137, 143, 999, 8453, 42161, 43114, 1000000001]],
+  ["GASZIP", "GasZip", "BRIDGE", "gaszip.svg",
+    [1, 10, 25, 56, 100, 130, 137, 143, 146, 324, 480, 747, 999, 1088, 1135, 1329, 1514, 1868, 1923, 2741, 4326, 4663, 5000, 5042, 8453, 9745, 33139, 34443, 42161, 42220, 43111, 43114, 57073, 59144, 80094, 81457, 98866, 534352, 747474, 21000000, 1000000001]],
+  ["JUPITER", "Jupiter", "EXCHANGE", "jupiter.svg",
+    [1000000001]],
+  ["OKX", "OKX", "EXCHANGE", "okx.svg",
+    [1, 10, 25, 56, 130, 137, 143, 146, 324, 1088, 4663, 5000, 8453, 9745, 42161, 43114, 59144, 81457, 534352, 1000000001]],
+  ["SYMBIOSIS", "Symbiosis", "BRIDGE", "symbiosis.svg",
+    [1, 10, 25, 56, 100, 130, 137, 143, 146, 324, 999, 1088, 1329, 1868, 2741, 4663, 5000, 8453, 9745, 33139, 34443, 42161, 43114, 59144, 80094, 534352, 747474]],
+  ["NORDSTERN", "Nordstern", "EXCHANGE", "nordstern.svg",
+    [1, 10, 56, 100, 130, 137, 143, 146, 480, 999, 1088, 1868, 4663, 5000, 8453, 9745, 42161, 42220, 43114, 57073, 59144, 80094, 81457, 534352, 747474]],
+  ["KYBERSWAP", "KyberSwap", "EXCHANGE", "kyberswap.svg",
+    [1, 10, 56, 130, 137, 143, 146, 999, 4326, 4663, 5000, 5042, 8453, 9745, 42161, 43114, 59144, 80094]],
+  ["DFLOW", "DFlow", "EXCHANGE", "dflow.svg",
+    [1000000001]],
+  ["NEAR_INTENTS", "NEAR Intents", "BRIDGE", "near.svg",
+    [1, 10, 56, 100, 137, 143, 8453, 42161, 43114, 80094, 1000000001, 1000000003]],
+  ["FLY", "Fly", "EXCHANGE", "fly.svg",
+    [1, 10, 56, 130, 137, 143, 146, 999, 1088, 4326, 5042, 8453, 9745, 42161, 43114, 57073, 59144, 80094, 81457, 534352, 747474]],
+  ["SUNSWAP", "SunSwap", "EXCHANGE", null,
+    [1000000003]],
+].map(([key, name, category, icon, supportedChains]) => ({
+  key, name, category, supportedChains, logoURI: icon ? PROVIDER_ICON_BASE + icon : null,
+}));
+
+const BUNDLED_TOOLS = {
+  bridges: BUNDLED_PROVIDERS.filter(({ category }) => category !== "EXCHANGE"),
+  exchanges: BUNDLED_PROVIDERS.filter(({ category }) => category !== "BRIDGE"),
+};
+
+const selectTools = (response) =>
+  Array.isArray(response?.bridges) && Array.isArray(response.exchanges) ? response : null;
+
 const ProviderTable = ({ providers, showChains, showTooltip, hideTooltip, headingId }) => {
   if (!providers.length) return <p>-</p>;
 
@@ -15,7 +63,7 @@ const ProviderTable = ({ providers, showChains, showTooltip, hideTooltip, headin
           <tr role="row" key={provider.key}>
             <td role="cell">
               <div className="provider-name">
-                <img src={provider.logoURI} alt="" width="16" height="16" />
+                {provider.logoURI && <img src={provider.logoURI} alt="" width="16" height="16" />}
                 <strong>{provider.name}</strong>
               </div>
             </td>
@@ -48,24 +96,9 @@ const ProviderTable = ({ providers, showChains, showTooltip, hideTooltip, headin
 };
 
 export const ProviderTables = ({ chainId }) => {
-  const [chains, setChains] = useState(null);
-  const [tools, setTools] = useState(null);
-  const [error, setError] = useState(null);
+  const chains = useConnectedChains();
+  const tools = useApiMetadata("tools", BUNDLED_TOOLS, selectTools);
   const [tooltip, setTooltip] = useState(null);
-
-  useEffect(() => {
-    fetch("https://api.delora.build/v1/chains")
-      .then((response) => response.json())
-      .then((data) => setChains(data.chains))
-      .catch((err) => setError(err.message));
-  }, []);
-
-  useEffect(() => {
-    fetch("https://api.delora.build/v1/tools")
-      .then((response) => response.json())
-      .then(setTools)
-      .catch((err) => setError(err.message));
-  }, []);
 
   useEffect(() => {
     const hideTooltip = () => setTooltip(null);
@@ -81,9 +114,6 @@ export const ProviderTables = ({ chainId }) => {
       window.removeEventListener("keydown", dismissTooltip);
     };
   }, []);
-
-  if (error) return <div>Error: {error}</div>;
-  if (!chains || !tools) return <div>Loading...</div>;
 
   const showTooltip = (event, name) => {
     const bounds = event.currentTarget.getBoundingClientRect();
