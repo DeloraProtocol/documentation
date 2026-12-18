@@ -1,6 +1,7 @@
 import { useApiMetadata, useConnectedChains } from "/snippets/api-metadata.jsx";
 
 const PROVIDER_ICON_BASE = "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/bridges/";
+const SUNSWAP_ICON = "https://sun.io/favicon.ico";
 
 // Based on the API adapter registry and the live provider list for Tron.
 const BUNDLED_PROVIDERS = [
@@ -152,10 +153,17 @@ export const ProviderTables = ({ chainId }) => {
     .filter((provider) => provider.supportedChains.length)
     .sort((a, b) => b.supportedChains.length - a.supportedChains.length);
 
-  const bridges = withConnectedChains(tools.bridges);
-  const exchanges = isEvm
+  // NEAR Intents supports Tron as a destination only.
+  const bridges = withConnectedChains(tools.bridges.filter(
+    (bridge) => selectedChainId !== 1000000003 || bridge.key !== "NEAR_INTENTS"
+  ));
+  const exchanges = (isEvm
     ? withConnectedChains(tools.exchanges)
-    : tools.exchanges.filter(supportsNetwork).sort((a, b) => a.name.localeCompare(b.name));
+    : tools.exchanges.filter(supportsNetwork).sort((a, b) => a.name.localeCompare(b.name))
+  ).map((exchange) => exchange.key === "SUNSWAP"
+    ? { ...exchange, logoURI: SUNSWAP_ICON }
+    : exchange
+  );
 
   return (
     <>
