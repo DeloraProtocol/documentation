@@ -67,7 +67,8 @@
             "pages": [
               "integrations/connected-chains",
               "integrations/evm-providers",
-              "integrations/solana-providers"
+              "integrations/solana-providers",
+              "integrations/tron-providers"
             ]
           },
           {
