@@ -1,0 +1,53 @@
+---
+title: "Simulate a Zap"
+openapi: "POST /v1/zaps/simulate"
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Call this endpoint before signing. Send `id=destinationAction.id` as a query parameter with the same project key. Leave the request body empty. Simulation doesn't send a transaction.
+
+## Choose a preflight mode
+
+| `walletPreflight` | Use when | What Delora checks |
+| --- | --- | --- |
+| Omitted or `false` | Previewing an EVM route or rechecking a Solana transaction | Source execution and destination credit. EVM previews can supply balances or approvals. Solana uses the funded payer. |
+| `true` | Sending a direct EVM transaction after any required approvals | Also runs the source call against the wallet's current state and checks native funds for value and gas. |
+| `atomic` | An EVM wallet can execute approval and deposit calls atomically | Checks the sequence with the wallet's balances and returns ordered `wallet.calls`. |
+
+For a direct EVM transaction, run `walletPreflight=true` after approvals even if the preview succeeded. Solana accepts only `false` or an omitted parameter.
+
+## Check the result
+
+Require `outcome=deposit_simulated`. Match the receiver, chains, adapter and `sourceCalldataHash` to the quote. For a direct EVM transfer, also check `wallet.scope=wallet-without-overrides` and the connected account.
+
+Compare amounts as integers with `BigInt`. Keep the limits the user approved.
+
+| Simulation field | Check against the quote |
+| --- | --- |
+| `sourceSpend` | Positive and within `destinationAction.sourceBudget`. Match `sourceSpend` for `exact` or stay within `maxSourceSpend` for `upTo`. |
+| `assets` | Equal to `destinationAction.assets`. |
+| `shares` | For ERC-4626, at least `minOutputAmount`. The estimate can change between blocks. |
+| `creditedPrincipal` | For [Aqua0](/api-reference/zaps/aqua0), match the deposit amount and check `minimumPrincipal`. Ignore `shares`. |
+
+The simulation uses current chain state. [Track the transaction](/api-reference/endpoint/get-zap-status) after signing to confirm delivery.
+
+## Atomic wallet batches
+
+Atomic preflight is available for ERC-20 payments that still need approval, with `approvalAddress` equal to `calldata.to` and zero native transaction value. Use the [direct EVM flow](/api-reference/zaps/quickstart) for native inputs or when the allowance already covers `destinationAction.sourceSpend ?? destinationAction.sourceBudget`.
+
+1. Check [wallet_getCapabilities](https://eips.ethereum.org/EIPS/eip-5792) for atomic support on the origin chain. If unavailable, use separate approvals and repeat preflight with `true` before sending.
+2. Require `wallet.scope=wallet-calls-without-overrides` and `wallet.atomicRequired=true`. Verify the chain, sender, token, spender and amount. The sequence may reset a nonzero allowance to zero before approving the required amount. The last call must match the quoted transaction.
+3. Save the Zap ID and a unique batch ID before calling `wallet_sendCalls`. Pass that ID, `atomicRequired: true` and the ordered `wallet.calls` together. Recheck expiry first. Never split the calls or send the quote separately.
+4. Persist the returned ID. After a timeout or reload, call `wallet_getCallsStatus` with the existing ID. Verify atomic success and one shared transaction hash across successful receipts. Investigate partial or ambiguous execution before any retry.
+5. Send that hash as `sourceTxHash` with `sourceExecution=atomic` to [Zap status](/api-reference/endpoint/get-zap-status). A wallet calls ID or user operation hash cannot replace the transaction hash.
+
+## Failed checks
+
+Stop before signing if a check fails.
+
+| HTTP | Next step |
+| --- | --- |
+| `400` | Check `walletPreflight` and the ID. For `ZAP_QUOTE_EXPIRED`, request a new quote. |
+| `404` | Check the ID and issuing project. |
+| `422` | For `ZAP_WALLET_FUNDING_REQUIRED`, check balance and allowance. For `VAULT_DEPOSIT_UNAVAILABLE`, refresh the vault and route. |
+| `502` | Check funds, approvals and gas. Retry only while the quote is valid. |

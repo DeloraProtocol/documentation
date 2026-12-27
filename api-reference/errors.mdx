@@ -37,7 +37,7 @@ For authentication and authorization failures, treat the HTTP status as authorit
 
 ## Quote errors
 
-These apply to `GET /v1/quotes`, `POST /v1/advanced/routes`, and `POST /v1/advanced/stepTransaction`.
+For deposits, see [Vault Zap errors](#vault-zap-errors). The following cases cover swaps and transfers on `GET /v1/quotes`, `POST /v1/advanced/routes`, and `POST /v1/advanced/stepTransaction`.
 
 | HTTP status | When it occurs | Client action |
 | --- | --- | --- |
@@ -96,6 +96,48 @@ Common failure codes:
 | `ROUTE_SHAPE_REFUSED` | The provider returned a transaction shape Delora does not execute. |
 
 Failure codes are diagnostic and adapter-specific, and new codes may be added. Show them to developers or log them, but do not build business logic that depends on an exhaustive list.
+
+## Vault Zap errors
+
+Check the HTTP status and `code`. If the wallet may have sent a transaction, [look up the original hash](/api-reference/endpoint/get-zap-status) before asking for another signature.
+
+| HTTP | What to check |
+| --- | --- |
+| `400` | Check the chain pair, vault address and wallet mode. For `ZAP_QUOTE_EXPIRED`, replace an unsigned quote. For `WALLET_PREFLIGHT_UNSUPPORTED` on Solana, omit `walletPreflight`. |
+| `401` | Supply a valid `x-api-key`. Zap quotes and simulations return `ZAP_AUTH_REQUIRED` for a missing key. |
+| `403` | For `ZAP_PROJECT_MISMATCH`, match `integrator` to the key's project. For `ZAP_PROJECT_FORBIDDEN`, check project access. |
+| `404` | Verify the Zap ID and use the issuing project's key. |
+| `409` | For `ZAP_QUOTE_CONFLICT`, request a fresh quote. For a pending wallet step or a changed minimum, see below. |
+| `422` | For `ZAP_WALLET_FUNDING_REQUIRED`, check funds and allowance. For `VAULT_DEPOSIT_UNAVAILABLE`, check the vault, amount and route failures. |
+| `429` | Back off using the [rate-limit headers](/api-reference/rate-limits#rate-limit-headers). |
+| `502` | For `ZAP_SIMULATION_UNAVAILABLE`, retry before expiry. For `ZAP_STATUS_UNAVAILABLE`, poll with the original ID and hash. |
+| `503` | Retry unavailable reads later. If vault registration is disabled, hide the registration option. |
+
+### Wallet steps
+
+Keep the original request and funding transaction hash when [resuming a Zap](/api-reference/zaps/wallet-flows#resume-after-a-swap-or-redemption).
+
+| Code | Action |
+| --- | --- |
+| `ZAP_STEP_PENDING` | Wait for finality and retry with the same hash. |
+| `ZAP_MINIMUM_CHANGED` | Show `details.previousMinimumOutput` and `details.minimumOutput`. Ask the user to accept the lower minimum before resuming. |
+| `ZAP_STEP_REVERTED` or `ZAP_STEP_MISMATCH` | Stop automatic retries and check the receipt. |
+| `ZAP_DIRECT_TRANSACTION_REQUIRED` | Send directly from the owner or use a supported atomic batch. |
+| `NO_AVAILABLE_QUOTES` with `details.code=VAULT_ROUTE_UNAVAILABLE` | Check the wallet balance, vault limits and route. |
+
+For Aqua0, a `422` can mean the commitments changed or a receipt couldn't be verified. Refresh the position and check submitted transactions before retrying.
+
+### Route failures
+
+A `422` quote response can include `details.failures[]`. Each entry can contain just `adapter` and `code`.
+
+| Failure | Action |
+| --- | --- |
+| `INSUFFICIENT_SOURCE_BALANCE` or `SOURCE_TRANSACTION_REJECTED` | Check the token balance and native gas on the source chain. |
+| `INVALID_FEE_PAYER` | Check that the Solana payer account is valid and holds enough SOL. |
+| `SIMULATION_RPC_UNAVAILABLE`, `ADAPTER_TIMEOUT` or `GAS_PRICING_UNAVAILABLE` | Retry after a delay or choose another source. |
+| `QUOTE_EXPIRED` | Request a fresh quote before signing. |
+| `NO_EXECUTABLE_ROUTE` or `SIMULATION_REJECTED` | Check the token, vault, amount and provider filters. |
 
 ## Transaction Tracking errors
 

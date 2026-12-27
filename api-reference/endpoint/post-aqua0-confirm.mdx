@@ -1,0 +1,7 @@
+---
+title: "Confirm a vault transaction"
+openapi: "POST /v1/zaps/aqua0/confirm"
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Pass the `amount` returned by prepare and the `txHash` of the owner's direct vault transaction. A token approval or a call through a wrapper won't match. Continue only when `status=finalized`.

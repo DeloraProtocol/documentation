@@ -1,0 +1,73 @@
+---
+title: "Aqua0 liquidity positions"
+description: "Enter a pool with one token, move a position and resume if only one commitment succeeds."
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+An Aqua0 liquidity position commits assets from two vaults. A user can start with one token. Delora calculates how much to allocate to each side and returns the steps to fund both vaults. Closing the position releases the commitments. The assets stay in the vaults until the owner withdraws them.
+
+## Enter a USDC/USDT pool on Base
+
+1. [List markets](/api-reference/endpoint/get-aqua0-lp-markets) with `chainId=8453`. Use the order in `sides` throughout the flow. For this pool, side 0 is USDC and side 1 is USDT.
+2. Skip markets with `pending=true` for new positions. [Check the owner's positions](/api-reference/endpoint/get-aqua0-lp-positions) and choose an empty slot.
+3. Send this body to [POST /v1/zaps/aqua0/lp/plan](/api-reference/endpoint/post-aqua0-lp-plan) with your project key. Replace the owner, position and ticks. The wallet starts with 100 USDC.
+
+```json
+{
+  "from": {
+    "chainId": 8453,
+    "owner": "0x00000000000000000000000000000000000d011a",
+    "currency": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+  },
+  "to": {
+    "chainId": 8453,
+    "owner": "0x00000000000000000000000000000000000d011a",
+    "strategyId": "67335989389139503683092534338839613543041497072159383922530518991894591438679",
+    "position": 2,
+    "tickLower": -200,
+    "tickUpper": 200
+  },
+  "amount": "100000000"
+}
+```
+
+For v4, Orca and Raydium, align ticks to the pool spacing and choose a range that contains the current price. For 1inch Aqua, omit ticks and use position `0`.
+
+### Fund each side
+
+Read `splitBps` for the selected split and `market.suggestedSplitBps` for the planner’s recommendation. For example, `5232` allocates 52.32 USDC to side 0 and 47.68 USDC to side 1. The split can change with the price and range. A fixed-range pool defaults to 50% per side. To set it yourself, pass `splitBps` from 1 to 9999.
+
+Follow `movements[].steps`. Request a quote only for a step with `kind=quote`.
+
+| Side | Steps in this example |
+| --- | --- |
+| 0 · USDC | Deposit USDC directly into the USDC vault. |
+| 1 · USDT | Swap USDC for USDT. Pass the finalized swap hash as `creditTxHash` to prepare the USDT deposit. |
+
+Before sending funds, [preview the entry](/api-reference/endpoint/post-aqua0-lp-preview) using `previewBeforeFunding.body`. Set `amounts` to the projected balances in pool order. Use the swap minimum for the USDT side.
+
+### Commit the deposited assets
+
+1. [Confirm each vault deposit](/api-reference/zaps/aqua0#deposit-from-a-wallet). Record the principal credited to each `destinationSide` in that token's base units.
+2. Set `enter.body.amounts` to the two confirmed amounts. [Prepare the commitments](/api-reference/endpoint/post-aqua0-lp-prepare) and sign the calls in `callSides` order.
+3. [Confirm](/api-reference/endpoint/post-aqua0-lp-confirm) with the original request body and both finalized `txHashes` in pool order. Refresh the owner's positions.
+
+## Exit, resize or move
+
+Use the current `chainId`, `owner`, `strategyId`, `position` and both `amounts` in `from`. Omit source ticks, `splitBps` and the top-level `amount`.
+
+| Goal | Set `to` to | What to expect |
+| --- | --- | --- |
+| Exit | A wallet | Confirm the exit before withdrawing available principal. |
+| Resize | The same slot with the new range | The plan returns `action=rebalance`. Prepare `enter.body` with `action=resize`. |
+| Migrate | Another slot or market | Check both routes first. Confirm the exit before funding the new position. |
+
+For `reusePrincipal`, the funds are already in the vault. For `empty`, there are no funds to move. If `requiresTopUp=true`, fund the missing side before entry. Check `destinationSide` when pairing assets. For migrations, `reverse=true` pairs side 0 with side 1. A fixed-range 1inch Aqua position cannot be resized through the planner.
+
+## Resume a partial operation
+
+If only side 0 finalized, repeat the EVM prepare request with `completedSide=0` and `completedTxHash`. Sign only the remaining call. For confirmation, omit both recovery fields and provide both transaction hashes. If a wallet timed out, check the receipt before retrying.
+
+## Solana positions
+
+Check `exit.confirmation` and `enter.confirmation` separately. For `kind=owner-handoff`, obtain fresh instructions from Aqua0. Verify the accounts, program, amounts and payer. Simulate, sign and confirm on Solana. Only send EVM transaction hashes to Delora's LP confirmation endpoint.

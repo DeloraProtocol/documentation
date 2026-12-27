@@ -1,0 +1,44 @@
+---
+title: "Prepare a same-chain deposit"
+openapi: "POST /v1/zaps/vaults/prepare"
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Deposit into an ERC-4626 vault on the wallet's current chain. For a [cross-chain deposit](/api-reference/zaps/quickstart), use `GET /v1/quotes`.
+
+## Deposit 10 USDC on Base
+
+This example uses Spark USDC Vault. Set `SENDER` to a funded Base wallet and keep `DELORA_API_KEY` on your server. By default, the sender receives the shares.
+
+```bash
+curl -sS https://api.delora.build/v1/zaps/vaults/prepare \
+  -H "x-api-key: $DELORA_API_KEY" \
+  -H "Content-Type: application/json" \
+  --data "{
+    \"chainId\": 8453,
+    \"vault\": \"0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a\",
+    \"asset\": \"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",
+    \"senderAddress\": \"$SENDER\",
+    \"amount\": \"10000000\",
+    \"slippageBps\": 50
+  }"
+```
+
+For another vault, copy `destinationChainId` to `chainId` and `destinationCurrency` to `vault` from the [catalog](/api-reference/endpoint/get-zap-vaults). Set `asset` to the underlying token.
+
+## Sign a direct deposit
+
+Omit `originCurrency`, `walletMode` and `continuation` when the user holds the underlying token. The response contains `approvals` and `deposit` directly.
+
+1. Verify the network, sender, receiver, vault and amount. Format `expectedShares` and `minimumShares` with the vault's `shareDecimals`. The default tolerance is 50 basis points.
+2. Check that approvals grant the router at `deposit.to` the exact deposit amount. An insufficient nonzero allowance requires a reset first. If `approvals` is empty, skip this step. Otherwise, send the calls in order, wait for each successful receipt and prepare again.
+3. Check the router, zero native value and the vault, amount, receiver and minimum in the multicall. Sign `deposit` once. A failed deposit can leave a prior approval in place.
+4. Verify the vault's `Deposit` event in the finalized receipt. Expect the router as sender, the receiver as owner, the exact asset amount and at least `minimumShares`. Use the event's shares for the final balance change.
+
+Track the transaction on the same chain. A direct deposit has no cross-chain Zap ID.
+
+## Swap before depositing
+
+Set `originCurrency` to the input token and `amount` to its base units. Keep `asset` set to the vault's underlying. Follow [wallet flows](/api-reference/zaps/wallet-flows) for `swap` followed by `deposit` or for an atomic `swapAndDeposit`.
+
+A `422` can indicate insufficient funds, a vault limit or a failed simulation. For `503`, retry preparation later.

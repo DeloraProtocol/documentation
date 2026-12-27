@@ -1,0 +1,7 @@
+---
+title: "List LP commitments"
+openapi: "GET /v1/zaps/aqua0/lp/positions"
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Match `strategyId` and `position`, then pair the two balances by vault address using the [market's side order](/api-reference/endpoint/get-aqua0-lp-markets). If either row is missing, refresh the positions before exiting or resizing. A missing row doesn't imply a zero balance.

@@ -1,0 +1,9 @@
+---
+title: "List Aqua0 markets"
+openapi: "GET /v1/zaps/aqua0/lp/markets"
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Keep `sides` in pool order when preparing amounts and transaction hashes. A market with `pending=true` accepts exits only. `BACKING_UNPRICED` means the backing price is unavailable.
+
+Filter by `chainId` to check one network. An empty result with `reason=NO_REVIEWED_MARKETS` means there are no listed markets for that chain.

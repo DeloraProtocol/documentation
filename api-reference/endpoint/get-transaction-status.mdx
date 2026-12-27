@@ -13,4 +13,4 @@ curl 'https://api.delora.build/v1/transactions/TRANSACTION_ID_OR_TX_HASH/status'
 
 The response contains `id`, `transactionId`, source and destination hashes, `status`, `substatus`, `statusSource`, and `updatedAt`.
 
-This reads the latest status stored by Delora's asynchronous workers; it does not trigger a live provider lookup. Use backoff between polls and handle `429` and `503` responses. See [status lifecycle semantics](/api-reference/transaction-tracking/overview#status-lifecycle).
+For ordinary transfers, this reads the latest stored status. For an indexed Zap, the lookup can also verify the deposit and return [vault deposit details](/api-reference/transaction-tracking/overview#vault-deposits). Use backoff between polls and handle `429` and `503` responses. See [status lifecycle semantics](/api-reference/transaction-tracking/overview#status-lifecycle).

@@ -1,0 +1,11 @@
+---
+title: "Redeem vault shares"
+openapi: "POST /v1/zaps/vaults/redeem"
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Select a vault with `supportsRedeem=true`. Use `vault` for the share token and `asset` for its underlying. Set `amount` in **share base units**. For a vault with 18 share decimals, `1000000000000000000` redeems one share, even when the asset has six decimals.
+
+For a local withdrawal, omit both destination fields, `walletMode` and `continuation`. Review `expectedAssets` and `minimumAssets` in underlying units. Submit `approvals` in order, then `redeem`. In the finalized `Withdraw` event, verify the owner, receiver, shares burned and assets paid.
+
+To receive a different token locally or bridge the proceeds to an EVM wallet, supply both `destinationChainId` and `destinationCurrency`. Follow the [wallet steps](/api-reference/zaps/wallet-flows). For a vault-to-vault migration use [Prepare a Zap](/api-reference/endpoint/post-prepare-zap).

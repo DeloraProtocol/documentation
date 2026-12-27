@@ -1,0 +1,9 @@
+---
+title: "Request vault verification"
+openapi: "POST /v1/zaps/registrations"
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Check `registration` in the [public catalog](/api-reference/endpoint/get-zap-vaults) first. If the field is absent, registration is disabled and requests return `503`. Public vaults need no registration.
+
+Submit the chain ID and ERC-4626 vault address for a network in `registration.destinations`. A `202` response means verification has been queued. [Check the registration state](/api-reference/endpoint/get-registrations) before requesting a quote.

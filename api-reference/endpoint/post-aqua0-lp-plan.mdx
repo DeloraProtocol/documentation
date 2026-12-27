@@ -1,0 +1,9 @@
+---
+title: "Plan an LP change"
+openapi: "POST /v1/zaps/aqua0/lp/plan"
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Use `amount` for a wallet input and `from.amounts` for an existing LP position. Omit ticks from `from`. At least one of `from` or `to` must identify a position.
+
+Read `movements` in order. Only `kind=transfer` has funding steps. For `requiresTopUp=true`, fund the missing side before entry. See [how to fund a pool with one token](/api-reference/zaps/aqua0-lp).

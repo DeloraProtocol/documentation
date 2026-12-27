@@ -1,0 +1,16 @@
+---
+title: "List wallet positions"
+openapi: "GET /v1/zaps/vaults/positions"
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Pass an EVM `owner` to list positive ERC-4626 share balances. Filter by `chainId` and `vault` for a single position. For Aqua0 commitments, use [LP positions](/api-reference/endpoint/get-aqua0-lp-positions).
+
+| Field | How to use it |
+| --- | --- |
+| `shares`, `maxRedeem` | Format with `shareDecimals`. Use shares as the input to [redeem](/api-reference/endpoint/post-redeem-vault). |
+| `assets`, `previewRedeem` | Format with `assetDecimals`. The first is the converted balance. The second estimates proceeds after vault withdrawal costs. |
+| `maxWithdraw` | Current withdrawal limit in underlying units. Some vaults omit usable limits, including Morpho V2. |
+| `valueUSD`, `priceUpdatedAt` | Optional valuation and price time. Missing pricing alone does not set `partial`. |
+
+If `partial` is true, inspect `networks[].unreadVaults` and each position's `unreadFields`. Keep previously displayed balances marked as stale until those reads succeed. Treat `null` as unknown. A `503` can mean every balance read failed.

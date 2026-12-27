@@ -1,0 +1,63 @@
+---
+title: "How Vault Zaps work"
+description: "Deposit a token into a vault, redeem shares or move a position between vaults."
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+A Vault Zap converts a token in the user's wallet into a vault position. For example, a user can pay in USDC on Base and receive Gauntlet USDC Core shares on Arbitrum. The user signs on Base. The bridge delivers USDC and executes the deposit on Arbitrum.
+
+[Try the Base to Arbitrum example](/api-reference/zaps/quickstart)
+
+## Choose an endpoint
+
+| Task | Endpoint |
+| --- | --- |
+| Find a vault by network and token | [GET /v1/zaps/vaults](/api-reference/endpoint/get-zap-vaults) |
+| Add a vault deposit to a cross-chain quote | [GET /v1/quotes](/api-reference/endpoint/get-a-quote-for-a-token-transfer#vault-deposits) with `destinationAction=vaultDeposit` |
+| Deposit, redeem or migrate between ERC-4626 vaults | [POST /v1/zaps/prepare](/api-reference/zaps/wallet-flows) |
+| Show a wallet's holdings and withdrawal limits | [Wallet positions](/api-reference/endpoint/get-vault-positions) |
+| Show TVL, yield and deposit limits | [Vault metrics](/api-reference/endpoint/get-vault-metrics) |
+
+ERC-4626 vaults issue shares. [Aqua0 vaults](/api-reference/zaps/aqua0) track principal in the deposited token. To commit two assets to an Aqua0 pool, use the [liquidity position guide](/api-reference/zaps/aqua0-lp).
+
+## Cross-chain deposits
+
+1. Select a [supported vault](/api-reference/zaps/supported-networks). Copy its `destinationChainId`, `destinationCurrency` and `destinationAction` into the quote request. The destination address is the vault contract.
+2. Show the user how much they'll spend and the minimum shares they'll receive if the deposit succeeds.
+3. After any approvals, [simulate the quote](/api-reference/endpoint/post-zap-simulate). Submit the source transaction once. It includes the destination calls.
+4. Save `destinationAction.id` and the source transaction hash. [Track the order](/api-reference/endpoint/get-zap-status) until you can confirm a deposit, recovery or refund. Only `deposited` confirms the vault position.
+
+For a Solana wallet, follow [Zap from Solana](/api-reference/zaps/solana). The receiver must be an EVM address.
+
+## Read the quote
+
+The same deposit has three amounts. The wallet spends the source token, the vault receives its underlying asset and the receiver gets shares. Each has its own decimals.
+
+| Field in `destinationAction` | Meaning | Decimals |
+| --- | --- | --- |
+| `sourceBudget` | Maximum input, including service and partner fees | Source token |
+| `sourceSpend` | Exact debit when `sourceSpendMode=exact`. The wallet keeps `unspentInputAmount`. | Source token |
+| `assets` | Amount the vault will receive if the deposit succeeds | `assetDecimals` |
+| `expectedShares` | Estimated shares, also returned as `outputAmount` | `shareDecimals` |
+| `minimumShares` | Minimum shares for a successful deposit, also returned as `minOutputAmount` | `shareDecimals` |
+
+For `sourceSpendMode=upTo`, show `maxSourceSpend` as the cap and `simulation.sourceSpend` as the estimate. Read the actual debit from the wallet after execution. Reserve network gas separately.
+
+### Slippage and selection
+
+The default `slippage` is `0.005` (0.5%). If you set `slippageMode=auto`, it takes precedence. Use the returned `minimumShares` directly. A route with a source swap can allocate part of the tolerance to that swap.
+
+To restrict providers, set `includeBridges` or `excludeBridges`. Check `adapter` on the returned quote.
+
+- **Relay** fixes the deposit amount in the vault's underlying token and omits `depositMode`.
+- **Across** returns `depositMode=exactDelivery`. The bridge must deliver the vault's exact underlying token.
+
+Delora compares simulated EVM routes using estimated shares and source gas costs when available. If `selection.gasAdjustment=unavailable`, compare gas separately. If `selection.comparisonComplete=false`, some routes didn't finish in time.
+
+## Authentication and fees
+
+The catalog is public. Keep your [project key](https://portal.delora.build/) on your server and use the same project for quotes, simulations and status requests.
+
+On `GET /v1/quotes`, pass your project slug as `integrator` for EVM project history. Omit `fee` to charge no partner fee. Supplying `fee`, even `0`, requires the slug. To charge 10 basis points, configure a [payout wallet](/protocol/fee-configuration) for the source network and pass `fee=0.001`.
+
+`feePool.service` and `feePool.integrator` are already included in the debit. Use `fees.breakdown` for provider charges and check [warnings](/api-reference/warnings) for skipped fees. Adding `fees.total` to the debit can double-count fees.

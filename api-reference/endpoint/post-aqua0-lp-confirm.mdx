@@ -1,0 +1,9 @@
+---
+title: "Confirm LP commitments"
+openapi: "POST /v1/zaps/aqua0/lp/confirm"
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Send the original EVM action and two distinct, finalized `txHashes` in vault order. Omit `completedSide` and `completedTxHash` even if you resumed a partial operation.
+
+After confirmation, refresh [positions](/api-reference/endpoint/get-aqua0-lp-positions). Confirm Solana signatures on Solana.

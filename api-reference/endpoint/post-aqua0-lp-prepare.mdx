@@ -1,0 +1,13 @@
+---
+title: "Prepare LP commitments"
+openapi: "POST /v1/zaps/aqua0/lp/prepare"
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+| `action` | Amount fields |
+| --- | --- |
+| `enter` | `amounts` |
+| `exit` | `previousAmounts` |
+| `resize` | `previousAmounts` and `amounts` |
+
+Supply ticks when setting a concentrated range. Sign EVM calls in `callSides` order. If one call already finalized, [resume the operation](/api-reference/zaps/aqua0-lp#resume-a-partial-operation). For a Solana handoff, simulate the instructions in the owner's wallet.

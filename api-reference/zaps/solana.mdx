@@ -1,0 +1,82 @@
+---
+title: "Zap from Solana"
+description: "Use SOL or USDC to fund an EVM vault over Relay."
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Use Relay to deposit SOL or USDC into an EVM vault. The sender pays on Solana and the receiver gets vault shares on the destination chain. For deposits into Solana vaults, see [Aqua0](/api-reference/zaps/aqua0#solana-vaults).
+
+Choose a Relay-enabled [vault](/api-reference/endpoint/get-zap-vaults) and reserve SOL for network fees. If you charge a partner fee, configure a Solana payout wallet.
+
+| Input | `originCurrency` |
+| --- | --- |
+| SOL (9 decimals) | `11111111111111111111111111111111` |
+| USDC (6 decimals) | `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` |
+
+## Request a deposit
+
+This example uses a 10 USDC budget and Spark USDC Vault on Base. On your backend, set `DELORA_API_KEY` and `DELORA_INTEGRATOR` from your [project](https://portal.delora.build/). Use the Solana public key for `SOLANA_SENDER` and an EVM address for `EVM_RECEIVER`. Run both Bash examples in the same shell with curl 7.76+ and jq.
+
+```bash
+set -euo pipefail
+quote=$(curl --fail-with-body -sS -G 'https://api.delora.build/v1/quotes' \
+  -H "x-api-key: $DELORA_API_KEY" \
+  --data-urlencode "integrator=$DELORA_INTEGRATOR" \
+  --data-urlencode "senderAddress=$SOLANA_SENDER" \
+  --data-urlencode "receiverAddress=$EVM_RECEIVER" \
+  --data-urlencode 'originChainId=1000000001' \
+  --data-urlencode 'originCurrency=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' \
+  --data-urlencode 'amount=10000000' \
+  --data-urlencode 'destinationChainId=8453' \
+  --data-urlencode 'destinationCurrency=0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a' \
+  --data-urlencode 'destinationAction=vaultDeposit')
+ZAP_ID=$(jq -er '.destinationAction.id' <<< "$quote")
+jq '.destinationAction | {vault, receiver, feePool, simulation, minimumShares}' <<< "$quote"
+```
+
+`destinationAction.simulation.sourceSpend` includes the payment and fees. The wallet pays Solana network fees separately.
+
+## Recheck and sign
+
+[Simulate the quote](/api-reference/endpoint/post-zap-simulate) with the funded payer. Delora checks the EVM deposit separately. Omit `walletPreflight` or set it to `false`. Solana rejects `true` and `atomic`.
+
+```bash
+sim=$(curl --fail-with-body -sS -X POST \
+  "https://api.delora.build/v1/zaps/simulate?id=$ZAP_ID" \
+  -H "x-api-key: $DELORA_API_KEY")
+jq -e '.outcome == "deposit_simulated"' <<< "$sim"
+```
+
+Verify the chains, receiver, debit and deposit amount against the quote. Compare `sourceCalldataHash` with the Keccak-256 hash of the decoded unsigned transaction bytes. Require `BigInt(sim.shares) >= BigInt(quote.minOutputAmount)`.
+
+Return the checked quote to the browser. This example uses `@solana/web3.js@1`, a connected wallet adapter and a mainnet `Connection`.
+
+```typescript
+import { VersionedTransaction } from "@solana/web3.js"
+
+const bytes = Uint8Array.from(atob(quote.calldata.data), c => c.charCodeAt(0))
+const transaction = VersionedTransaction.deserialize(bytes)
+const sender = quote.executionRoute.senderAddress
+if (wallet.publicKey?.toBase58() !== sender ||
+    transaction.message.staticAccountKeys[0].toBase58() !== sender ||
+    transaction.message.header.numRequiredSignatures !== 1) {
+  throw new Error("Wrong wallet or fee payer")
+}
+const id = quote.destinationAction.id
+const key = "zap:" + id
+if (localStorage.getItem(key)) throw new Error("Check the existing attempt")
+if (Date.now() >= quote.destinationAction.quoteValidUntil * 1000) {
+  throw new Error("Request a fresh Zap quote")
+}
+localStorage.setItem(key, JSON.stringify({ id, sender }))
+const signature = await wallet.sendTransaction(transaction, connection)
+localStorage.setItem(key, JSON.stringify({ id, sender, sourceTxHash: signature }))
+```
+
+The wallet can refresh the recent blockhash. Keep the payer and instructions unchanged. Refreshing the blockhash doesn't extend the signing window.
+
+## Track the signed message
+
+Send the saved ID and base58 signature to your backend. For [Zap status](/api-reference/endpoint/get-zap-status), use the signature as `sourceTxHash`, preserve its case and omit `sourceExecution`. If the wallet times out, recover the signature from wallet history before retrying.
+
+Solana finality confirms the source payment. Wait for `deposited` before showing the EVM position.
