@@ -1,0 +1,18 @@
+---
+title: "Prepare a Zap"
+openapi: "POST /v1/zaps/prepare"
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Send one token and one vault, or two different vaults. Specify the chain for each address. Use the zero address for native EVM tokens.
+
+| Input | Output | `amount` units |
+| --- | --- | --- |
+| Token | Vault | Source token |
+| Vault | Token or another vault | Source vault shares |
+
+Pass `amount` as a positive integer string in base units. `slippageBps` defaults to `50` (0.5%). On EVM, `receiverAddress` defaults to the sender. For a Solana source, specify an EVM receiver. Omit `fee` and `integrator`.
+
+Follow [the returned step](/api-reference/zaps/wallet-flows#execute-one-step-at-a-time). Save `continuation` when present. Use sequential mode for cross-chain vault deposits and migrations.
+
+For [project vaults](/api-reference/endpoint/get-registrations), check that the registration is active and `vault.supportsRedeem=true`.

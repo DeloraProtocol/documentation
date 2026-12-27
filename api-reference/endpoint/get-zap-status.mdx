@@ -1,0 +1,68 @@
+---
+title: "Track a Zap"
+openapi: "GET /v1/zaps/status"
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Track a cross-chain deposit with the project key that requested the quote. Send `id=destinationAction.id` and `sourceTxHash`. Use the source transaction hash on EVM or the original, case-sensitive signature on Solana. For an atomic wallet batch, add `sourceExecution=atomic`.
+
+Only `status=deposited` confirms a vault position. A bridge fill or `destinationTxHash` alone can also indicate a pending, reverted or recovery transaction.
+
+## Read the result
+
+Without `sourceTxHash`, the API returns `awaiting_source` or `quote_expired` based on the signing window. If the wallet may have submitted, recover the original hash and include it even after expiry.
+
+### Keep polling
+
+Poll with the original ID and hash. Increase the interval between requests while waiting for finality.
+
+| Status | What to show |
+| --- | --- |
+| `source_unconfirmed` | Waiting for the source transaction, receipt or Solana finality. Check wallet activity if it stalls. |
+| `source_confirmed` | Source verified. Waiting for a matching Relay order update. |
+| `verification_pending` | Source execution still needs verification, for example a wallet batch trace. |
+| `bridging` | Waiting for the bridge to complete. |
+| `destination_pending` | A fill was reported but the receipt is unavailable. |
+| `deposit_confirming` | A matching deposit was observed. Shares are provisional until finality. |
+| `recovery_confirming` | A token transfer to the receiver awaits finality. |
+| `refund_pending` | A refund is expected or reported. No confirmed amount yet. |
+| `refund_confirming` | A possible payout awaits finality, even if `refund.amount` is present. |
+
+### Stop polling
+
+| Status | Result |
+| --- | --- |
+| `deposited` | Display `shares` with the catalog's `shareDecimals` or Aqua0 `creditedPrincipal` with `positionDecimals`. Optional `depositedAssets` uses asset units. |
+| `delivered_without_deposit` | Show the confirmed `recovery` transfer to the receiver. No vault position was confirmed. |
+| `refunded` | Show the confirmed payout. A full bridge refund can be less than the original wallet debit. |
+| `source_reverted` | The source transaction failed. Check the source receipt and gas cost before offering a fresh quote. |
+
+### Reconcile before retrying
+
+Keep the order open and check for late fills or refunds. If the outcome stays unclear, send [support](https://t.me/delorasupport) the Zap ID, networks and transaction hashes. Keep your API key private.
+
+| Status | What to check |
+| --- | --- |
+| `deposit_unconfirmed` | No matching deposit proof. Check the source and destination receipts even if the bridge reports success. |
+| `order_expired` | The bridge deadline passed without a verified outcome. Check the original order for a late update or refund. |
+| `destination_reverted` | A destination transaction reverted. Check for a later fill or refund. |
+| `execution_failed` | The provider reported failure. Check for returned funds. |
+| `partial_refund` | The confirmed amount is below the reference. Track the remainder. |
+| `refund_received` | Check each payment separately. The total couldn't be matched to one full refund. |
+| `refund_failed` | The provider reported a refund failure. Escalate now and keep the order open for review. |
+
+On `400` check the ID, hash, sender and execution mode. A missing key for a project-scoped quote, the wrong project or an unknown ID can produce `404`. An invalid key returns `401`. Retry `429` and transient `5xx` lookups with backoff. If the status is unfamiliar, keep the order unresolved. Never resubmit because a lookup failed.
+
+## Reconcile returned funds
+
+`refundOptions` lists possible payouts. Count confirmed refunds only for `refunded`, `partial_refund` or `refund_received`.
+
+- Use `refundLegs` when present. `refund` repeats the first leg. Otherwise use `refund` alone.
+- Each `amount` already covers its `txHashes`. Use top-level `txHash` when a leg has no hash list. Replace the previous snapshot on each poll to avoid double counting.
+- Group by `chainId`, `currency` and `recipient`. Resolve decimals for the returned asset. Use the refund currency returned by the provider, even when it differs from the input.
+- Compare with `referenceAmount` when supplied. Across uses the actual bridge input. Relay compares against the origin payment or destination assets, depending on the leg.
+- Exclude `pendingRefunds` from confirmed totals. Show `recovery` separately and only mark it received at `delivered_without_deposit`.
+
+## Project history
+
+[Transaction Tracking](/api-reference/transaction-tracking/overview#vault-deposits) exposes `destinationAction.status` for an indexed deposit and `bridgeStatus` for the bridge leg. Use the dedicated Zap lookup above while an order is active.

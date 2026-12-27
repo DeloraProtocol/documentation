@@ -1,0 +1,13 @@
+---
+title: "List project vaults"
+openapi: "GET /v1/zaps/registrations"
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Use the key for the project that requested verification. If `registration` is absent from the [catalog](/api-reference/endpoint/get-zap-vaults), this endpoint returns `503`.
+
+- For `state=pending`, poll with backoff. Submitting the vault again restarts verification.
+- For `state=active`, use the returned `vault` for cross-chain quotes. Wallet operations, positions and metrics also require `vault.supportsRedeem=true`.
+- For any other state, stop offering new transactions and check `reason` when present.
+
+Verification checks execution. It does not assess the vault's investment risk.

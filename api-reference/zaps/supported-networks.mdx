@@ -1,0 +1,63 @@
+---
+title: "Supported networks and assets"
+description: "Find vaults by chain and underlying token, then check whether a wallet can fund the deposit."
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Use the [live catalog](https://api.delora.build/v1/zaps/vaults) to build the destination picker. No API key is required. To check a specific route, request a quote from your backend with the user's source chain, token, amount and wallet address.
+
+## ERC-4626 destinations
+
+Each vault accepts one underlying token. Read `vaults[]` for the current contracts, decimals and bridge options.
+
+| Network | Chain ID | Underlying tokens |
+| --- | ---: | --- |
+| Arbitrum | 42161 | USDC, USD₮0, WBTC, WETH |
+| Avalanche | 43114 | USDC |
+| Base | 8453 | USDC, WETH, cbBTC |
+| BNB Smart Chain | 56 | USDT |
+| Celo | 42220 | USDC |
+| Ethereum | 1 | DAI, USDC, USDT, WBTC, WETH |
+| Gnosis | 100 | DAI |
+| HyperEVM | 999 | USDC |
+| Ink | 57073 | USDG |
+| Katana | 747474 | vbUSDC |
+| Linea | 59144 | weETH |
+| MegaETH | 4326 | WETH |
+| Monad | 143 | USDC |
+| Plasma | 9745 | USDT0 |
+| Polygon | 137 | USDC |
+| Robinhood | 4663 | USDG |
+| Unichain | 130 | WETH |
+
+### Find a USDC vault on Celo
+
+```bash
+curl -fsS 'https://api.delora.build/v1/zaps/vaults?chainId=42220&assetSymbol=USDC' |
+  jq 'select(.enabled) | .vaults[] | {
+    name, destinationChainId, destinationCurrency, destinationAction,
+    asset, assetDecimals, shareSymbol, shareDecimals, bridges, supportsRedeem
+  }'
+```
+
+For Wrapped Aave Celo USDC, the user deposits USDC and receives waCelUSDC. Both use six decimals. Their exchange rate can change.
+
+| Field | How to use it |
+| --- | --- |
+| `originCurrency` | The token the user spends on the source chain. Choose it from the user's wallet. |
+| `destinationCurrency` | The vault contract. Copy it with `destinationChainId` and `destinationAction` into the [quote request](/api-reference/zaps/quickstart#2-request-the-quote). |
+| `asset` | The underlying token the vault accepts on the destination chain. Check the address even when two assets share a symbol. |
+| `bridges` | Providers that can execute a deposit into this vault. Request a quote to check the origin and amount. |
+| `supportsRedeem` | When true, check the owner's [position](/api-reference/endpoint/get-vault-positions) for the maximum redeemable shares. |
+
+## Funding a deposit
+
+- **Same chain.** Use [Prepare a Zap](/api-reference/endpoint/post-prepare-zap). If the input differs from the underlying token, the wallet may need to swap first.
+- **Another EVM chain.** Start with the [chain list](/api-reference/endpoint/get-chains) and request a [cross-chain quote](/api-reference/endpoint/get-a-quote-for-a-token-transfer#vault-deposits). For native input, use `0x0000000000000000000000000000000000000000`. Relay excludes native input on Gnosis. New Zaps on Metis are paused.
+- **Solana.** Use [SOL or USDC](/api-reference/zaps/solana) with an explicit EVM receiver for a Relay deposit where available.
+
+If the quote returns `422`, check the [route failures](/api-reference/errors#vault-zap-errors) before offering another amount or token. Some simulations require a funded wallet.
+
+## Aqua0 destinations
+
+Read `aqua0[]` for EVM vaults on Arbitrum, Arc, Avalanche, Base, Celo, Monad, Polygon and Robinhood. Read `aqua0Solana[]` for Solana vaults. [Aqua0 deposits](/api-reference/zaps/aqua0) credit principal in the underlying asset. For a two-token position, select a strategy from [LP markets](/api-reference/endpoint/get-aqua0-lp-markets) and check whether it accepts new entries.

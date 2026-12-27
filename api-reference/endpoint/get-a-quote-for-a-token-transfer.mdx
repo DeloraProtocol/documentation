@@ -6,7 +6,17 @@ openapi: "GET /v1/quotes"
 
 Request an exact-input quote for a same-chain swap or cross-chain transfer. The response includes estimated output amounts, executable `calldata`, fees, and optional non-blocking `warnings`.
 
+## Vault deposits
+
+The [deposit example](/api-reference/zaps/quickstart) uses a funded Base wallet (`SENDER`) and your server’s project key and slug (`DELORA_API_KEY` and `DELORA_INTEGRATOR`).
+
+Set `destinationAction=vaultDeposit` and pass the [catalog](/api-reference/endpoint/get-zap-vaults) vault address in `destinationCurrency`. Use a different destination chain and send your project key in `x-api-key`. The response includes a `destinationAction` object with the Zap ID, receiver, simulation and expiry.
+
+For Zaps, `amount` sets the source budget. Use `destinationAction.simulation.sourceSpend` for the simulated debit and `destinationAction.simulation.assets` for the underlying deposit. For ERC-4626, `outputAmount` and `minOutputAmount` use share units. When `positionUnit=principal`, display [Aqua0](/api-reference/zaps/aqua0) `expectedPrincipal` and `minimumPrincipal` using `positionDecimals`. Follow the [Zap quickstart](/api-reference/zaps/quickstart) for preflight, signing and settlement.
+
 ## Amounts
+
+For ordinary swaps and transfers, interpret the amounts as follows.
 
 - `amount` is what the user sends, in base units, before Delora and integrator fees.
 - `inputAmount` is what the route receives after those fees are deducted from `amount`.
@@ -15,12 +25,16 @@ Request an exact-input quote for a same-chain swap or cross-chain transfer. The 
 
 ## Execute the quote
 
+For a vault deposit, [check the required allowance](/api-reference/zaps/quickstart#4-review-and-approve-on-base) and [run preflight](/api-reference/endpoint/post-zap-simulate) first. The following instructions apply to ordinary swaps and transfers.
+
 - **EVM origin:** send `calldata.to`, `calldata.data`, and `calldata.value` from `senderAddress`. For an ERC-20 input, first approve `approvalAddress` to spend at least the full `amount`, not only `inputAmount`. See the [EVM transaction flow](/examples/transaction-flow/ethereum).
 - **Solana origin:** `calldata.data` is a base64-encoded serialized transaction, and `transactionSize` gives its size. See the [Solana transaction flow](/examples/transaction-flow/solana).
 
 `executionRoute` describes the route the returned transaction executes. Its token fields can differ from the request; for example, an adapter can represent a native token as `0xeeee…eeee`. When the route swaps the input before bridging it, `sourceSwapProvider` names that exchange. When it converts the bridged token on arrival, `destinationSwapProvider` identifies that conversion.
 
 ## Slippage
+
+For Zaps, see [share protection and route selection](/api-reference/zaps/overview#slippage-and-selection).
 
 - Without `slippage` or `slippageMode`, the route uses 0.5% (`0.005`).
 - A numeric `slippage` applies to the whole route, not to each step.
@@ -33,4 +47,4 @@ Request an exact-input quote for a same-chain swap or cross-chain transfer. The 
 
 ## When no route is found
 
-When no adapter can serve the request, the API returns `422`. The code is `AMOUNT_TOO_LOW` when a provider reported the amount below its minimum, and `NO_AVAILABLE_QUOTES` otherwise. When Delora collected per-route reasons, `details.failures` lists why each adapter or route dropped out; treat it as optional. See [API errors](/api-reference/errors#quote-errors).
+For vault deposits, see [Zap errors](/api-reference/errors#vault-zap-errors). For swaps and transfers, the API returns `422` when no adapter can serve the request. The code is `AMOUNT_TOO_LOW` when a provider reported the amount below its minimum, and `NO_AVAILABLE_QUOTES` otherwise. When Delora collected per-route reasons, `details.failures` lists why each adapter or route dropped out; treat it as optional. See [API errors](/api-reference/errors#quote-errors).

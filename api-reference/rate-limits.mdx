@@ -10,14 +10,14 @@ description: Rate limits vary by authentication tier and endpoint scope. A valid
 
 | Endpoint Scope            | Rate Limit                     |
 |---------------------------|--------------------------------|
-| <Tooltip tip="Includes /v1/quotes, /v1/advanced/routes, and /v1/advanced/stepTransaction"> Quote-related endpoints</Tooltip>   | 200 requests per two hours     |
+| <Tooltip tip="Includes /v1/quotes, Zap preparation, redemption, positions, metrics, /v1/zaps/simulate, /v1/advanced/routes, and /v1/advanced/stepTransaction"> Quote-related endpoints</Tooltip>   | 200 requests per two hours     |
 | Rest of endpoints         | 200 requests per two hours     |
 
 #### Authenticated (with API key specified)
 
 | Endpoint Scope            | Rate Limit              |
 |---------------------------|-------------------------|
-| <Tooltip tip="Includes /v1/quotes, /v1/advanced/routes, and /v1/advanced/stepTransaction"> Quote-related endpoints</Tooltip>   | 200 requests per minute |
+| <Tooltip tip="Includes /v1/quotes, Zap preparation, redemption, positions, metrics, /v1/zaps/simulate, /v1/advanced/routes, and /v1/advanced/stepTransaction"> Quote-related endpoints</Tooltip>   | 200 requests per minute |
 | Rest of endpoints         | 200 requests per minute |
 
 > Higher limits may be available for clients in the custom terms. Please [Contact Us](https://t.me/delorasupport) for more information.
@@ -66,6 +66,15 @@ Never expose your x-api-key in client-side environments such as browser-based Ja
 </Danger>
 
 For browser-based widget integrations, keep the API key on your backend and proxy Delora requests server-side. The current `@deloraprotocol/widget` implementation supports this by letting you point `config.apiUrl` at your proxy instead of passing `apiKey` from the browser. See [Configure Widget](/widget/basic-setup/configure-widget).
+
+## Vault Zaps
+
+| Rate limit | Requests |
+| --- | --- |
+| Quotes | Vault deposit quotes, `/v1/zaps/simulate`, `/v1/zaps/prepare`, and the `prepare`, `redeem`, `metrics` and `positions` endpoints under `/v1/zaps/vaults` |
+| Other endpoints | [Vault catalog](/api-reference/endpoint/get-zap-vaults), [Zap status](/api-reference/endpoint/get-zap-status), Aqua0 and project registrations |
+
+The catalog is public. Send your project key for the other requests. For status lookups, use the key for the project that issued the quote.
 
 ## Transaction Tracking API
 

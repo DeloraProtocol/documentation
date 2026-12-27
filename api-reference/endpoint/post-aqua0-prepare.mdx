@@ -1,0 +1,9 @@
+---
+title: "Prepare a vault transaction"
+openapi: "POST /v1/zaps/aqua0/prepare"
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Set `action` to `deposit` or `withdraw` and supply the owner's `amount` in underlying units. After a swap or bridge, you can use `creditTxHash` instead of `amount` for a deposit.
+
+Check `calls` in order. After each approval, wait for finality and prepare again. Save the returned `amount` for [confirmation](/api-reference/endpoint/post-aqua0-confirm).

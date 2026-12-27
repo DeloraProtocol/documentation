@@ -1,0 +1,64 @@
+---
+title: "Aqua0 vaults"
+description: "Move a wallet balance or existing vault principal and verify each credit."
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Aqua0 tracks a balance called **principal** for each owner and asset. Depositing 100 USDC adds `100000000` units of principal. To provide liquidity, [commit principal to a pool](/api-reference/zaps/aqua0-lp) after depositing.
+
+## Move USDC from Base to Arbitrum
+
+Select the vaults from `aqua0` in the [catalog](/api-reference/endpoint/get-zap-vaults). The USDC vault has the same address on both networks, so match the chain ID as well.
+
+This example starts with 100 USDC in the Base vault. Replace both owners and send the request to [POST /v1/zaps/aqua0/plan](/api-reference/endpoint/post-aqua0-plan) from your server with `x-api-key`.
+
+```json
+{
+  "amount": "100000000",
+  "from": {
+    "chainId": 8453,
+    "owner": "0x1111111111111111111111111111111111111111",
+    "vault": "0xb367a4306087d3981b38c032464cd7e3a7a03a4e"
+  },
+  "to": {
+    "chainId": 42161,
+    "owner": "0x1111111111111111111111111111111111111111",
+    "vault": "0xb367a4306087d3981b38c032464cd7e3a7a03a4e"
+  }
+}
+```
+
+To start or end in a wallet, use `currency` instead of `vault` on that side. Follow `steps` in order. Each step contains the parameters for the next request.
+
+### Withdraw on Base
+
+1. Send the withdrawal step's `body` to [prepare](/api-reference/endpoint/post-aqua0-prepare). The owner can withdraw only available principal. [Release LP commitments](/api-reference/zaps/aqua0-lp#exit-resize-or-move) first if needed.
+2. Check the network, vault, owner and amount. Sign the withdrawal and wait for finality.
+3. [Confirm](/api-reference/endpoint/post-aqua0-confirm) with the withdrawal details and `txHash`. Continue when `status=finalized`. If the bridge is unavailable, the USDC remains in the Base wallet.
+
+### Bridge and deposit on Arbitrum
+
+Request [GET /v1/quotes](/api-reference/endpoint/get-a-quote-for-a-token-transfer) with the quote step's `query`. For `destinationAction=vaultDeposit`, match the receiver, vault and asset. Check `positionUnit=principal` and display `expectedPrincipal` and `minimumPrincipal` with `positionDecimals`. Ignore `minimumShares` for Aqua0.
+
+After approvals, [simulate](/api-reference/endpoint/post-zap-simulate). Check that `creditedPrincipal` matches the quoted deposit. Submit the source transaction once and [track the Zap](/api-reference/endpoint/get-zap-status). When the status is `deposited`, display the final `creditedPrincipal`.
+
+If the plan includes `alternativeBeforeBridgeSubmission`, you can instead bridge to the wallet and deposit locally. Choose this path **before** submitting the bridge transaction. It starts after the withdrawal.
+
+## Deposit from a wallet
+
+[Prepare a deposit](/api-reference/endpoint/post-aqua0-prepare) with `action=deposit`, `chainId`, `owner` and `vault`. Choose one way to specify the amount.
+
+- **Existing balance.** Pass `amount` in the underlying token's base units.
+- **After a swap or bridge.** Pass `creditTxHash` for the finalized incoming transfer. Match that transfer to the order on your server and use the hash only once.
+
+If `calls` includes an approval or reset, wait for its receipt and prepare again. Sign the deposit and [confirm it](/api-reference/endpoint/post-aqua0-confirm) with the returned `amount` and the deposit transaction hash.
+
+## When the plan starts with a swap
+
+A route from Scroll to Base can start by swapping USDC to ETH on Scroll. Follow `steps` once. If `binding=confirmedWalletCredit` and `requiredField=amount`, use the ETH received after finality, less a gas reserve, for the next quote. If the quote fails, resume from the ETH balance.
+
+## Solana vaults
+
+For `aqua0Solana`, follow the owner instructions returned for the Aqua0 builder. Keep the Delora key on your server. Check the owner, mint, amount, program and fee payer before simulating and signing. Confirm on Solana.
+
+To fund an EVM vault from Solana, use the [Solana deposit guide](/api-reference/zaps/solana).

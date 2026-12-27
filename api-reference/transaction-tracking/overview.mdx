@@ -51,6 +51,14 @@ These timings are operational targets, not an SLA or a settlement guarantee. Pro
 
 There are no transaction webhooks. Poll the lightweight [status endpoint](/api-reference/endpoint/get-transaction-status) with sensible backoff and respect `429` responses.
 
+## Vault deposits
+
+For [Vault Zaps](/api-reference/zaps/overview), the list, detail and status responses can include `bridgeStatus` for the transfer and `destinationAction` for the deposit. Check `destinationAction.status` for `deposited` before displaying shares or principal. A successful bridge alone does not prove the receiver owns the position.
+
+If the action is missing or pending, use [Zap status](/api-reference/endpoint/get-zap-status) with the original Zap ID and source hash. For Solana, send the exact source signature to this endpoint so the signed transaction can be matched to the quote.
+
+Status filters use the last indexed snapshot. An order may be absent from a completed-only list until the next update. Look up the original hash directly. For source swaps, use verified `swapSteps` when available to reconcile the input and actual bridge input. The bridge event can carry a minimum instead.
+
 ## Status lifecycle
 
 | Status | Meaning |

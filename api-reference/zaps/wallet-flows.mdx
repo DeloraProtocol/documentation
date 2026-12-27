@@ -1,0 +1,91 @@
+---
+title: "Deposit, redeem or move vault shares"
+description: "Prepare the next wallet action, verify the amount received and resume a multi-step Zap."
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+[POST /v1/zaps/prepare](/api-reference/endpoint/post-prepare-zap) returns the next transaction for the wallet to sign. A migration redeems shares in one vault and deposits the proceeds into another. For cross-chain migrations, the bridge transfers the proceeds after redemption.
+
+## Choose the input and output
+
+Copy the vault address and chain ID from the [catalog](/api-reference/endpoint/get-zap-vaults). For [Aqua0](/api-reference/zaps/aqua0), use its planner.
+
+| User wants to | `originCurrency` | `destinationCurrency` | Units of `amount` |
+| --- | --- | --- | --- |
+| Deposit | Token | Vault | Input token base units |
+| Withdraw | Vault | Token | Source share base units |
+| Migrate | Vault | Different vault | Source share base units |
+
+For an exit, check `supportsRedeem` and read the user's [position](/api-reference/endpoint/get-vault-positions). Cap the input at the smaller of `shares` and `maxRedeem` when both are available. A share can be worth more or less than one underlying token.
+
+## Migrate from Base to Arbitrum
+
+This example redeems one Spark USDC Vault share on Base and deposits the USDC into Gauntlet USDC Core on Arbitrum. Replace `senderAddress` with an owner who can redeem at least one share. Send this body to `POST /v1/zaps/prepare` with your project key. An unfunded address can return `422`.
+
+```json
+{
+  "originChainId": 8453,
+  "originCurrency": "0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a",
+  "destinationChainId": 42161,
+  "destinationCurrency": "0x7e97fa6893871a2751b5fe961978dccb2c201e65",
+  "senderAddress": "0x00000000000000000000000000000000000d011a",
+  "amount": "1000000000000000000",
+  "slippageBps": 50,
+  "walletMode": "sequential"
+}
+```
+
+On success, the first response has `step=redeemBeforeMigration`. Show the estimated Arbitrum shares from `preview`. Only the Base redemption is ready to sign. Once it settles, [resume with the redemption hash](#resume-after-a-swap-or-redemption) to get the bridge quote for the USDC received. If no route is available, the user keeps the USDC on Base.
+
+## Execute one step at a time
+
+For `walletMode=sequential`, use `step` to decide what to sign. Check the network, accounts, token addresses and minimum against the user's order. Wait for each approval to succeed before submitting the next call.
+
+| `step` | What the wallet signs | What to do next |
+| --- | --- | --- |
+| `deposit` | `deposit.approvals`, then `deposit.deposit` | Verify the receiver's shares against `deposit.minimumShares` in the finalized vault receipt. |
+| `redeem` | `approvals`, then `redeem` | Verify the burned shares and at least `minimumAssets` paid to the receiver. |
+| `swap` | `approvals`, then `quote.calldata` | Resume with the swap hash. |
+| `redeemBeforeMigration`, `redeemBeforeSwap`, `redeemBeforeBridge` | `redemption.approvals`, then `redemption.redeem` | Resume with the redemption hash. |
+| `swapAfterRedeem`, `bridge` | `approvals`, then `quote.calldata` | Verify the swap receipt or track the transfer to the destination wallet. |
+| `bridgeAndDeposit` | Follow the [cross-chain quickstart](/api-reference/zaps/quickstart) with the nested `quote`. | Simulate before signing. Track the Zap ID and source hash until `deposited`. |
+
+For `bridgeAndDeposit`, sign only the source call after any approvals. It already contains the destination instructions.
+
+## Resume after a swap or redemption
+
+Save the request and response on your backend. Bind the funding hash to one order and prevent concurrent submissions. Use the hash of the swap or redemption sent directly by `senderAddress`. Approval hashes, bundler transactions and nested calls are rejected.
+
+```js
+function resumeBody(request, result, txHash) {
+  if (!result.requiresDirectTransaction || !result.continuation) {
+    throw new Error("This step has no continuation")
+  }
+  return {
+    ...(result.continuationRequest ?? request),
+    continuation: { ...result.continuation, txHash }
+  }
+}
+```
+
+Send the returned body to `POST /v1/zaps/prepare`. Keep `amount` and all continuation fields as supplied. A migration that needs a swap can return a new `continuationRequest`. Use it for the next request with the **swap** hash. Never replay the redemption.
+
+- `creditedAssets` is the verified funding amount. `minimumReceived` protects that intermediate token. `minimumOutput` is in final output units, such as destination shares.
+- On `409 ZAP_STEP_PENDING`, retry the same request after finality. On `ZAP_STEP_REVERTED` or `ZAP_STEP_MISMATCH`, stop and reconcile the receipt.
+- On `409 ZAP_MINIMUM_CHANGED`, show `details.previousMinimumOutput` and `details.minimumOutput`. Only after explicit consent, add `continuation.acceptedMinimumOutput` with the reviewed new minimum and retry the same proof. Keep the original `continuation.minimumOutput`. Compare the returned minimum to the user's saved limit before signing.
+
+If a request times out, check the wallet and order history before requesting another signature.
+
+## Use an atomic wallet batch
+
+For a compatible wallet, request `walletMode=atomic`. Check all calls and require `walletSendCalls.atomicRequired`. Submit the entire batch once, including approvals.
+
+```js
+const batch = result.walletSendCalls
+if (!batch?.atomicRequired) throw new Error("Atomic execution unavailable")
+const bundle = await provider.request({ method: "wallet_sendCalls", params: [batch] })
+```
+
+Track the bundle in the wallet until its calls finalize. Do not also submit the individual calls. Batches can cover a local deposit or redemption, `swapAndDeposit`, `redeemAndSwap`, `redeemAndDeposit`, `redeemSwapAndDeposit` or `redeemAndBridge`. A later call can spend the protected minimum, leaving surplus in the sender's wallet.
+
+For `redeemAndBridge`, atomicity ends at bridge submission on the source chain. Track delivery separately. Use sequential mode for cross-chain vault deposits and migrations.

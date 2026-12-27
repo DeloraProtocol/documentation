@@ -1,0 +1,50 @@
+---
+title: "List Zap vaults"
+openapi: "GET /v1/zaps/vaults"
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Fetch the catalog without an API key. When `enabled=false`, pause new deposits and keep tracking submitted orders. For `projectAccess=authenticated`, use a valid project key to request quotes. For `allowlist`, the project also needs access.
+
+| Array | Position | Guide |
+| --- | --- | --- |
+| `vaults` | ERC-4626 shares | [Supported networks and assets](/api-reference/zaps/supported-networks) |
+| `aqua0` | Principal in an EVM vault | [Aqua0 deposits](/api-reference/zaps/aqua0) |
+| `aqua0Solana` | Principal in a Solana vault | [Solana vaults](/api-reference/zaps/aqua0#solana-vaults) |
+
+For two-token strategies, use [LP markets](/api-reference/endpoint/get-aqua0-lp-markets). Only show [project registration](/api-reference/endpoint/post-registrations) when `registration` is present.
+
+## Filter the catalog
+
+Find Morpho V1 vaults that accept USDC on Base.
+
+```bash
+curl -sS 'https://api.delora.build/v1/zaps/vaults?chainId=8453&asset=0x833589fcd6edb6e08f4c7c32d4f71b54bda02913&protocol=Morpho%20V1'
+```
+
+Filters apply together across all three arrays. Supply `chainId` with `asset`. EVM addresses, `assetSymbol` and `protocol` ignore case. Solana mints are case-sensitive. Use `protocol=Aqua0` for Aqua0 vaults. For Solana, send `chainId` to Delora and `aqua0ChainId` to Aqua0.
+
+## Identify a vault
+
+Use `destinationChainId` and `destinationCurrency` together. Names and symbols can repeat. For a [cross-chain deposit](/api-reference/zaps/quickstart), also copy `destinationAction`. The vault's `project` identifies its provider. Use your own slug for `integrator`.
+
+`asset` identifies the underlying token. Use `assetDecimals` for deposits and `shareDecimals` for positions. The examples below show one unit of each token. The exchange rate varies by vault.
+
+| Vault | One underlying token | One share |
+| --- | --- | --- |
+| Gauntlet USDC Core on Arbitrum | `1000000` (USDC) | `1000000000000000000` (gtUSDCc) |
+| Moonwell Frontier cbBTC on Base | `100000000` (cbBTC) | `1000000000000000000` (mwcbBTC) |
+| Euler eWBTC-1 on Arbitrum | `100000000` (WBTC) | `100000000` (eWBTC-1) |
+
+For withdrawals and migrations, require `supportsRedeem=true` and check the owner's [withdrawal limits](/api-reference/endpoint/get-vault-positions).
+
+## Display the position
+
+| `positionType` | What the user receives |
+| --- | --- |
+| `managedVault` | Strategy shares, for example Morpho or Yearn |
+| `lending` | Lending market shares, for example Fluid fTokens |
+| `wrappedLending` | Wrapped lending shares, such as Aave V3 StataTokens |
+| `liquidityVault` | Shares of a liquidity vault, such as avUSDC |
+
+Use the same deposit flow for all four position types.

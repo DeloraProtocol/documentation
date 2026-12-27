@@ -1,0 +1,9 @@
+---
+title: "Disable a project vault"
+openapi: "DELETE /v1/zaps/registrations"
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Pass `destinationChainId` and `destinationCurrency` as query parameters for the project that registered the vault. This disables new quotes once the change propagates. If self-service registration is disabled, the request returns `503`.
+
+Already issued transactions can remain executable until expiry. [Track existing orders](/api-reference/endpoint/get-zap-status) with their original IDs and source hashes.

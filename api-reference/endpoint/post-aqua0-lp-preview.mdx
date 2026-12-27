@@ -1,0 +1,9 @@
+---
+title: "Preview an LP entry"
+openapi: "POST /v1/zaps/aqua0/lp/preview"
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Use `previewBeforeFunding.body` from the plan. Supply projected `amounts` in pool order, in each token's base units. Both must be positive.
+
+The preview returns no calls to sign. After funding, [prepare the entry](/api-reference/endpoint/post-aqua0-lp-prepare) with the amounts actually credited.

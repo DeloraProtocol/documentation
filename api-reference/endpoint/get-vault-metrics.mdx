@@ -1,0 +1,15 @@
+---
+title: "Read vault metrics"
+openapi: "GET /v1/zaps/vaults/metrics"
+"og:image": "https://docs.delora.build/images/docs-og.png"
+---
+
+Filter metrics by chain, vault address, asset, symbol or protocol. Use `offset=0` and `limit=10` to start. Pass `nextOffset` as the next offset until it is `null`. The maximum page size is 20.
+
+Supply `owner` to check `maxDeposit` for the intended share receiver. Check `limitReceiver` before showing the limit. If you omit the owner, Delora uses a placeholder address.
+
+- `totalAssets` and `idleAssets` use underlying units. `tvlUSD` depends on the available price. Idle funds can differ from withdrawable liquidity.
+- `liquidity` includes an asset amount, source and block when available. Check the [owner's limits](/api-reference/endpoint/get-vault-positions) before preparing a withdrawal.
+- `apy` is a fraction. Display `0.05` as 5%. Use `apyMethod`, `apyBlock` and `apyWindowSeconds` to distinguish an annualized share price change from a Morpho seven-day average.
+
+A `null` metric is unavailable. If all vaults on a nonempty page lack `totalAssets`, the endpoint returns `503`.
