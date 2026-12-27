@@ -1,26 +1,22 @@
 ---
-title: "Deposit, redeem or move vault shares"
+title: "Deposits, withdrawals and migrations"
 description: "Prepare the next wallet action, verify the amount received and resume a multi-step Zap."
 "og:image": "https://docs.delora.build/images/docs-og.png"
 ---
 
-[POST /v1/zaps/prepare](/api-reference/endpoint/post-prepare-zap) returns the next transaction for the wallet to sign. A migration redeems shares in one vault and deposits the proceeds into another. For cross-chain migrations, the bridge transfers the proceeds after redemption.
+Use [POST /v1/zaps/prepare](/api-reference/endpoint/post-prepare-zap) for ERC-4626 vaults. The response tells you what the wallet can sign now. For vaults that credit the deposited token directly, see [principal balances](#principal-balances).
 
-## Choose the input and output
-
-Copy the vault address and chain ID from the [catalog](/api-reference/endpoint/get-zap-vaults). For [Aqua0](/api-reference/zaps/aqua0), use its planner.
-
-| User wants to | `originCurrency` | `destinationCurrency` | Units of `amount` |
+| Action | `originCurrency` | `destinationCurrency` | `amount` in base units |
 | --- | --- | --- | --- |
-| Deposit | Token | Vault | Input token base units |
-| Withdraw | Vault | Token | Source share base units |
-| Migrate | Vault | Different vault | Source share base units |
+| Deposit | Token | Vault | Input token |
+| Redeem | Vault | Token | Source shares |
+| Migrate | Vault | Another vault | Source shares |
 
-For an exit, check `supportsRedeem` and read the user's [position](/api-reference/endpoint/get-vault-positions). Cap the input at the smaller of `shares` and `maxRedeem` when both are available. A share can be worth more or less than one underlying token.
+You can also [deposit locally](/api-reference/endpoint/post-prepare-vault-deposit) or [redeem shares](/api-reference/endpoint/post-redeem-vault). Before redeeming, check `supportsRedeem` and the [owner's balance and limits](/api-reference/endpoint/get-vault-positions). Cap the input at the lower of `shares` and `maxRedeem` when both are available.
 
 ## Migrate from Base to Arbitrum
 
-This example redeems one Spark USDC Vault share on Base and deposits the USDC into Gauntlet USDC Core on Arbitrum. Replace `senderAddress` with an owner who can redeem at least one share. Send this body to `POST /v1/zaps/prepare` with your project key. An unfunded address can return `422`.
+This request redeems one Spark USDC Vault share on Base and deposits the proceeds into Gauntlet USDC Core on Arbitrum. Replace `senderAddress` with the share owner.
 
 ```json
 {
@@ -35,26 +31,24 @@ This example redeems one Spark USDC Vault share on Base and deposits the USDC in
 }
 ```
 
-On success, the first response has `step=redeemBeforeMigration`. Show the estimated Arbitrum shares from `preview`. Only the Base redemption is ready to sign. Once it settles, [resume with the redemption hash](#resume-after-a-swap-or-redemption) to get the bridge quote for the USDC received. If no route is available, the user keeps the USDC on Base.
+The first step is `redeemBeforeMigration`. The Arbitrum shares in `preview` are an estimate. After redemption, [resume with the hash](#resume-after-a-swap-or-redemption) to quote the USDC received. If the bridge is unavailable, the USDC stays in the Base wallet.
 
 ## Execute one step at a time
 
-For `walletMode=sequential`, use `step` to decide what to sign. Check the network, accounts, token addresses and minimum against the user's order. Wait for each approval to succeed before submitting the next call.
+Check the chain, accounts, amounts and minimums. Wait for each approval to succeed before signing the next call.
 
-| `step` | What the wallet signs | What to do next |
+| `step` | Calls in order | Next action |
 | --- | --- | --- |
-| `deposit` | `deposit.approvals`, then `deposit.deposit` | Verify the receiver's shares against `deposit.minimumShares` in the finalized vault receipt. |
-| `redeem` | `approvals`, then `redeem` | Verify the burned shares and at least `minimumAssets` paid to the receiver. |
-| `swap` | `approvals`, then `quote.calldata` | Resume with the swap hash. |
-| `redeemBeforeMigration`, `redeemBeforeSwap`, `redeemBeforeBridge` | `redemption.approvals`, then `redemption.redeem` | Resume with the redemption hash. |
-| `swapAfterRedeem`, `bridge` | `approvals`, then `quote.calldata` | Verify the swap receipt or track the transfer to the destination wallet. |
-| `bridgeAndDeposit` | Follow the [cross-chain quickstart](/api-reference/zaps/quickstart) with the nested `quote`. | Simulate before signing. Track the Zap ID and source hash until `deposited`. |
-
-For `bridgeAndDeposit`, sign only the source call after any approvals. It already contains the destination instructions.
+| `deposit` | `deposit.approvals` → `deposit.deposit` | Verify `deposit.minimumShares` against the receipt. |
+| `redeem` | `approvals` → `redeem` | Verify shares burned and `minimumAssets` received. |
+| `swap` | `approvals` → `quote.calldata` | Resume with the swap hash. |
+| `redeemBeforeMigration`, `redeemBeforeSwap`, `redeemBeforeBridge` | `redemption.approvals` → `redemption.redeem` | Resume with the redemption hash. |
+| `swapAfterRedeem`, `bridge` | `approvals` → `quote.calldata` | Verify the swap or track delivery. |
+| `bridgeAndDeposit` | [Execute the nested quote](/api-reference/zaps/quickstart) | Track the Zap until `deposited`. |
 
 ## Resume after a swap or redemption
 
-Save the request and response on your backend. Bind the funding hash to one order and prevent concurrent submissions. Use the hash of the swap or redemption sent directly by `senderAddress`. Approval hashes, bundler transactions and nested calls are rejected.
+Send the following body to `POST /v1/zaps/prepare`. Use the direct swap or redemption hash from `senderAddress` once per order. Approval hashes and nested wallet calls won't verify.
 
 ```js
 function resumeBody(request, result, txHash) {
@@ -68,17 +62,13 @@ function resumeBody(request, result, txHash) {
 }
 ```
 
-Send the returned body to `POST /v1/zaps/prepare`. Keep `amount` and all continuation fields as supplied. A migration that needs a swap can return a new `continuationRequest`. Use it for the next request with the **swap** hash. Never replay the redemption.
+If redemption leads to a swap, submit `continuationRequest` with the **swap** hash next. `creditedAssets` is the verified amount received. `minimumReceived` protects the intermediate token and `minimumOutput` protects the final output.
 
-- `creditedAssets` is the verified funding amount. `minimumReceived` protects that intermediate token. `minimumOutput` is in final output units, such as destination shares.
-- On `409 ZAP_STEP_PENDING`, retry the same request after finality. On `ZAP_STEP_REVERTED` or `ZAP_STEP_MISMATCH`, stop and reconcile the receipt.
-- On `409 ZAP_MINIMUM_CHANGED`, show `details.previousMinimumOutput` and `details.minimumOutput`. Only after explicit consent, add `continuation.acceptedMinimumOutput` with the reviewed new minimum and retry the same proof. Keep the original `continuation.minimumOutput`. Compare the returned minimum to the user's saved limit before signing.
-
-If a request times out, check the wallet and order history before requesting another signature.
+On `ZAP_MINIMUM_CHANGED`, show `details.previousMinimumOutput` and `details.minimumOutput`. After consent, set `continuation.acceptedMinimumOutput` to the new amount and retain `continuation.minimumOutput`. See [wallet errors](/api-reference/errors#wallet-steps) for pending or failed steps.
 
 ## Use an atomic wallet batch
 
-For a compatible wallet, request `walletMode=atomic`. Check all calls and require `walletSendCalls.atomicRequired`. Submit the entire batch once, including approvals.
+Request `walletMode=atomic` on a compatible wallet. Verify all calls and send the batch once.
 
 ```js
 const batch = result.walletSendCalls
@@ -86,6 +76,13 @@ if (!batch?.atomicRequired) throw new Error("Atomic execution unavailable")
 const bundle = await provider.request({ method: "wallet_sendCalls", params: [batch] })
 ```
 
-Track the bundle in the wallet until its calls finalize. Do not also submit the individual calls. Batches can cover a local deposit or redemption, `swapAndDeposit`, `redeemAndSwap`, `redeemAndDeposit`, `redeemSwapAndDeposit` or `redeemAndBridge`. A later call can spend the protected minimum, leaving surplus in the sender's wallet.
+Track the bundle until finality. A batch can leave surplus tokens in the wallet when it spends only the protected minimum. For `redeemAndBridge`, track bridge delivery separately. Cross-chain deposits and migrations require sequential mode on this endpoint.
 
-For `redeemAndBridge`, atomicity ends at bridge submission on the source chain. Track delivery separately. Use sequential mode for cross-chain vault deposits and migrations.
+## Principal balances
+
+Aqua0 vaults credit principal in the deposited token. Pick a vault from `aqua0` in the [catalog](/api-reference/endpoint/get-zap-vaults) and [plan the transfer](/api-reference/endpoint/post-aqua0-plan).
+
+- For a wallet step, [prepare](/api-reference/endpoint/post-aqua0-prepare) the deposit or withdrawal and [confirm](/api-reference/endpoint/post-aqua0-confirm) the owner's vault transaction.
+- For `positionUnit=principal`, show `expectedPrincipal` and `minimumPrincipal` with `positionDecimals`. At `deposited`, use `creditedPrincipal`. Ignore share fields.
+
+[Example transfer](/api-reference/zaps/aqua0) · [Liquidity positions](/api-reference/zaps/aqua0-lp)

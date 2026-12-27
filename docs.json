@@ -131,48 +131,30 @@
                   "api-reference/zaps/supported-networks",
                   "api-reference/zaps/wallet-flows",
                   "api-reference/zaps/solana",
+                  "api-reference/zaps/aqua0-lp",
+                  "api-reference/endpoint/post-zap-simulate",
+                  "api-reference/endpoint/get-zap-status",
                   {
-                    "group": "Vault endpoints",
+                    "group": "Zap reference",
+                    "hidden": true,
+                    "searchable": true,
                     "pages": [
                       "api-reference/endpoint/get-zap-vaults",
                       "api-reference/endpoint/post-prepare-zap",
                       "api-reference/endpoint/post-prepare-vault-deposit",
                       "api-reference/endpoint/post-redeem-vault",
                       "api-reference/endpoint/get-vault-positions",
-                      "api-reference/endpoint/get-vault-metrics"
-                    ]
-                  },
-                  {
-                    "group": "Simulation and status",
-                    "pages": [
-                      "api-reference/endpoint/post-zap-simulate",
-                      "api-reference/endpoint/get-zap-status"
-                    ]
-                  },
-                  {
-                    "group": "Aqua0 vaults",
-                    "pages": [
+                      "api-reference/endpoint/get-vault-metrics",
                       "api-reference/zaps/aqua0",
                       "api-reference/endpoint/post-aqua0-plan",
                       "api-reference/endpoint/post-aqua0-prepare",
-                      "api-reference/endpoint/post-aqua0-confirm"
-                    ]
-                  },
-                  {
-                    "group": "Aqua0 liquidity positions",
-                    "pages": [
-                      "api-reference/zaps/aqua0-lp",
+                      "api-reference/endpoint/post-aqua0-confirm",
                       "api-reference/endpoint/get-aqua0-lp-markets",
                       "api-reference/endpoint/get-aqua0-lp-positions",
                       "api-reference/endpoint/post-aqua0-lp-plan",
                       "api-reference/endpoint/post-aqua0-lp-preview",
                       "api-reference/endpoint/post-aqua0-lp-prepare",
-                      "api-reference/endpoint/post-aqua0-lp-confirm"
-                    ]
-                  },
-                  {
-                    "group": "Project vault registration",
-                    "pages": [
+                      "api-reference/endpoint/post-aqua0-lp-confirm",
                       "api-reference/endpoint/post-registrations",
                       "api-reference/endpoint/get-registrations",
                       "api-reference/endpoint/delete-registrations"

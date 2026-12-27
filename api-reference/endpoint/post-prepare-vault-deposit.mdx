@@ -30,8 +30,8 @@ For another vault, copy `destinationChainId` to `chainId` and `destinationCurren
 
 Omit `originCurrency`, `walletMode` and `continuation` when the user holds the underlying token. The response contains `approvals` and `deposit` directly.
 
-1. Verify the network, sender, receiver, vault and amount. Format `expectedShares` and `minimumShares` with the vault's `shareDecimals`. The default tolerance is 50 basis points.
-2. Check that approvals grant the router at `deposit.to` the exact deposit amount. An insufficient nonzero allowance requires a reset first. If `approvals` is empty, skip this step. Otherwise, send the calls in order, wait for each successful receipt and prepare again.
+1. Verify the network, sender, receiver, vault and amount. Format `expectedShares` and `minimumShares` with the vault's `shareDecimals`. The default tolerance is 50 basis points. Verify the router address independently before approval.
+2. Approve the exact amount for the router at `deposit.to`. An insufficient nonzero allowance requires a reset first. If `approvals` is empty, skip this step. Otherwise, send the calls in order, wait for each successful receipt and prepare again.
 3. Check the router, zero native value and the vault, amount, receiver and minimum in the multicall. Sign `deposit` once. A failed deposit can leave a prior approval in place.
 4. Verify the vault's `Deposit` event in the finalized receipt. Expect the router as sender, the receiver as owner, the exact asset amount and at least `minimumShares`. Use the event's shares for the final balance change.
 

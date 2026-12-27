@@ -4,6 +4,10 @@ openapi: "POST /v1/zaps/aqua0/lp/plan"
 "og:image": "https://docs.delora.build/images/docs-og.png"
 ---
 
-Use `amount` for a wallet input and `from.amounts` for an existing LP position. Omit ticks from `from`. At least one of `from` or `to` must identify a position.
+At least one side must be a position. Use `amount` for a wallet input or `from.amounts` in pool order for an existing position. Omit ticks from `from`.
 
-Read `movements` in order. Only `kind=transfer` has funding steps. For `requiresTopUp=true`, fund the missing side before entry. See [how to fund a pool with one token](/api-reference/zaps/aqua0-lp).
+- For a wallet input, `splitBps` overrides `market.suggestedSplitBps`. Pass 1–9999 for side 0. Fixed-range pools default to 5000.
+- For migrations, `reverse=true` pairs source side 0 with destination side 1. Follow `destinationSide` on each movement. For `requiresTopUp=true`, fund the missing side before entry.
+- Only `kind=transfer` has steps. `empty` has no funds to move and `reusePrincipal` keeps the existing balance.
+
+For 1inch Aqua use position `0` without ticks. The planner doesn't support resizing a fixed range. See [the one-token example](/api-reference/zaps/aqua0-lp).
