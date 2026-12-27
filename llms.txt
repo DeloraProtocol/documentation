@@ -40,9 +40,9 @@ For Transaction Tracking, use the docs-hosted OpenAPI files as the public contra
 17. Track a submitted transaction: https://docs.delora.build/examples/transaction-flow/track-a-submitted-transaction
 18. Widget overview: https://docs.delora.build/widget/overview
 19. MCP server overview: https://docs.delora.build/mcp-server/overview
-20. How Vault Zaps work: https://docs.delora.build/api-reference/zaps/overview
-21. Quote and execute a Zap: https://docs.delora.build/api-reference/zaps/quickstart
-22. Zap from Solana: https://docs.delora.build/api-reference/zaps/solana
+20. Vault Zaps: https://docs.delora.build/api-reference/zaps/overview
+21. Vault Zap quickstart: https://docs.delora.build/api-reference/zaps/quickstart
+22. Deposit from Solana: https://docs.delora.build/api-reference/zaps/solana
 23. List Zap vaults: https://docs.delora.build/api-reference/endpoint/get-zap-vaults
 24. Simulate a Zap: https://docs.delora.build/api-reference/endpoint/post-zap-simulate
 25. Track a Zap: https://docs.delora.build/api-reference/endpoint/get-zap-status
@@ -97,10 +97,8 @@ Transaction Tracking endpoints require `x-api-key` and return data only for the 
 - API Reference: https://docs.delora.build/api-reference/openapi-spec
 - Vault Zaps: https://docs.delora.build/api-reference/zaps/overview
 - Supported Zap networks and assets: https://docs.delora.build/api-reference/zaps/supported-networks
-- Vault wallet flows: https://docs.delora.build/api-reference/zaps/wallet-flows
-
-- Aqua0 vaults: https://docs.delora.build/api-reference/zaps/aqua0
-- Aqua0 liquidity positions: https://docs.delora.build/api-reference/zaps/aqua0-lp
+- Deposits, withdrawals and migrations: https://docs.delora.build/api-reference/zaps/wallet-flows
+- Liquidity Positions: https://docs.delora.build/api-reference/zaps/aqua0-lp
 - Transaction Tracking: https://docs.delora.build/api-reference/transaction-tracking/overview
 - Track a submitted transaction: https://docs.delora.build/examples/transaction-flow/track-a-submitted-transaction
 - Widget: https://docs.delora.build/widget/overview

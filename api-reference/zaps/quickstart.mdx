@@ -1,18 +1,16 @@
 ---
-title: "Quote and execute a Zap"
+title: "Quickstart"
 description: "Deposit USDC from Base into Gauntlet USDC Core on Arbitrum, then verify the shares."
 "og:image": "https://docs.delora.build/images/docs-og.png"
 ---
 
-Deposit up to 10 USDC from Base into Gauntlet USDC Core on Arbitrum. The same wallet pays on Base and receives gtUSDCc on Arbitrum.
+Deposit up to 10 USDC from Base into Gauntlet USDC Core on Arbitrum. The same wallet receives gtUSDCc shares.
 
-You'll need a Base wallet with USDC and ETH for gas, plus a [Delora project](https://portal.delora.build/). Set `DELORA_API_KEY` and `DELORA_INTEGRATOR` (your project slug) on your server. Set `SENDER` to the wallet's public address.
-
-Steps 1 and 2 return a quote without signing anything. Steps 3–6 show how to execute it in an app.
+Use a funded Base wallet with ETH for gas. In a server-side Bash session, set `SENDER` to its address and `DELORA_API_KEY` and `DELORA_INTEGRATOR` to your [project key and slug](https://portal.delora.build/). The commands use curl 7.76+ and jq.
 
 ## 1. Find the destination
 
-Run these commands in the same Bash session with curl 7.76+ and jq. This first request is public.
+Look up the vault in the [public catalog](/api-reference/endpoint/get-zap-vaults). Stop if the lookup fails or deposits are disabled.
 
 ```bash
 set -euo pipefail
@@ -25,11 +23,9 @@ target=$(curl -fsS "$api/zaps/vaults" | jq -ce --arg vault "$vault" '
 echo "$target" | jq '{name, asset, shareSymbol, shareDecimals}'
 ```
 
-Stop if the [catalog](/api-reference/endpoint/get-zap-vaults) disables quotes or drops the vault. Use the vault contract as `destinationCurrency`. Sending USDC directly to that address does not execute a deposit.
-
 ## 2. Request the quote
 
-Request a [vault deposit quote](/api-reference/endpoint/get-a-quote-for-a-token-transfer#vault-deposits) for `10000000` USDC base units. Set `receiverAddress` to the address that should own the shares.
+Set `destinationCurrency` to the vault address and `amount` to the source token's base units.
 
 ```bash
 quote=$(curl --fail-with-body -sS -G "$api/quotes" \
@@ -49,11 +45,11 @@ jq '{adapter, outputAmount, minOutputAmount,
        assets, receiver, quoteValidUntil})}' <<< "$quote"
 ```
 
-Save `ZAP_ID` with the user's order. The signing window is at most 60 seconds. Check `destinationAction.quoteValidUntil` (Unix seconds) before signing. If you get `422`, inspect the [route failures](/api-reference/errors#vault-zap-errors).
+Save `ZAP_ID` with the order. Check `destinationAction.quoteValidUntil` before signing. The window is at most 60 seconds. Some routes require a funded wallet even for a preview. For `422`, check [route failures](/api-reference/errors#route-failures).
 
 ### What the user sees
 
-Here are the amounts from one Relay quote. Prices and fees change between requests.
+One Relay quote returned the following amounts, excluding gas.
 
 | Item | Amount | Response field |
 | --- | ---: | --- |
@@ -64,11 +60,11 @@ Here are the amounts from one Relay quote. Prices and fees change between reques
 | Estimated shares | 9.396964493990296379 gtUSDCc | `outputAmount` |
 | Minimum shares | 9.349979844280903547 gtUSDCc | `minOutputAmount` |
 
-USDC has 6 decimals and gtUSDCc has 18. Parse the integer strings with `BigInt` before comparing amounts. Gas is paid separately in ETH.
+USDC uses 6 decimals and gtUSDCc uses 18. Compare base units with `BigInt`.
 
 ## 3. Connect your backend
 
-Your app needs three server routes. Only the server sends `x-api-key` to Delora.
+Keep `x-api-key` on the server. The browser example uses three routes in your app.
 
 | App route | Delora request |
 | --- | --- |
@@ -76,9 +72,8 @@ Your app needs three server routes. Only the server sends `x-api-key` to Delora.
 | `POST /api/zap/check` | `POST /v1/zaps/simulate` with `id` and `walletPreflight=true` |
 | `POST /api/zap/status` | `GET /v1/zaps/status` with `id` and `sourceTxHash` |
 
-<Accordion title="Express router for the three requests">
-
-Install `express@5` on Node.js 22+. Mount the ES module below at `/api/zap` after `express.json()`, session middleware that provides `req.session`, authentication and CSRF checks. The example uses session storage. For recovery across devices and expired sessions, store each deposit by user and Zap ID in your database. Lock the deposit before opening the wallet, including across tabs.
+<Accordion title="Express router">
+Mount this Express 5 module at `/api/zap` after JSON parsing, session, authentication and CSRF middleware. Persist orders by user and Zap ID for recovery across sessions. Lock each order before opening the wallet to prevent concurrent submissions.
 
 ```javascript
 import { Router } from "express"
@@ -139,16 +134,14 @@ router.use((err, req, res, next) => {
   res.status(err.status || 502).json(err.data || { message: "Zap lookup failed" })
 })
 ```
-
 </Accordion>
 
 ## 4. Review and approve on Base
 
-Connect the wallet to Base and call `getQuote()`. Keep the reviewed quote unchanged for `deposit(q)`. Use the browser snippets in steps 4–6 together in one module.
+In your app, get a fresh quote for the connected wallet. Show the debit, minimum shares, vault, receiver and expiry. Verify `approvalAddress` against the [Base contract](/protocol/smart-contract-addresses). Approve USDC only if the allowance is below `destinationAction.sourceSpend ?? destinationAction.sourceBudget`.
 
-<Accordion title="Fetch and verify the quote with ethers v6">
-
-Install `ethers@6` in your frontend and use an injected EVM wallet.
+<Accordion title="Verify the quote with ethers v6">
+Use the browser examples in steps 4–6 in one module. Connect an injected wallet to Base and call `getQuote()`.
 
 ```javascript
 import { BrowserProvider, Contract, formatUnits, keccak256 } from "ethers"
@@ -211,22 +204,14 @@ function verifyQuote(q, sender) {
       !withinLimits(q, a.simulation) || !isFresh(a)) throw new Error("Unexpected route")
 }
 ```
-
 </Accordion>
-
-Show the [wallet debit, fees and minimum shares](/api-reference/zaps/overview#read-the-quote), vault, receiver and expiry. For this vault, format the minimum with `formatUnits(q.minOutputAmount, 18)`.
-
-Check `approvalAddress` against the [Base contract address](/protocol/smart-contract-addresses). The next step approves USDC only if the allowance is below `destinationAction.sourceSpend ?? destinationAction.sourceBudget`.
 
 ## 5. Recheck and submit once
 
-After the user confirms, call `deposit(q)` once and disable the button while it runs. The function checks allowance, waits for approvals and [simulates the deposit](/api-reference/endpoint/post-zap-simulate) against the funded wallet.
+After approvals settle, [simulate with the funded wallet](/api-reference/endpoint/post-zap-simulate). If the quote expired, get a new one and recheck the spender and allowance. Require `sim.shares` to meet the original minimum. Send only the source transaction. It includes the destination deposit.
 
-The share estimate can change. Keep the original minimum and reject the transaction if `sim.shares` falls below it. Submit only the source transaction. It already includes the destination calls.
-
-<Accordion title="Check allowance, verify the simulation and submit once">
-
-This example uses separate approvals. For wallets that support atomic execution, see [atomic batches](/api-reference/endpoint/post-zap-simulate#atomic-wallet-batches).
+<Accordion title="Approve, simulate and submit">
+Call `deposit(q)` once with the reviewed quote. Disable the button until the wallet responds. For batched approvals, see [atomic wallet batches](/api-reference/endpoint/post-zap-simulate#atomic-wallet-batches).
 
 ```javascript
 async function deposit(q) {
@@ -281,18 +266,14 @@ async function deposit(q) {
   return submitted
 }
 ```
-
 </Accordion>
-
-If the quote expires during approval, wait for the receipt, get a new quote and check the spender and allowance again. Stop if the wallet check fails.
-
-<Warning>
-If the wallet times out, check its history before asking for another signature. The deposit may already be onchain. Use the deposit hash for tracking, even if the quote has expired.
-</Warning>
 
 ## 6. Confirm the deposit
 
-Pass the object returned by `deposit(q)` to `lookup`. Repeat with backoff according to [Zap status and refunds](/api-reference/endpoint/get-zap-status).
+[Poll Zap status](/api-reference/endpoint/get-zap-status) with `ZAP_ID` and the source deposit hash. Only `deposited` confirms the shares. If the wallet times out, recover the hash from wallet history before asking for another signature.
+
+<Accordion title="Track a submitted transaction">
+Pass the result of `deposit(q)` to `lookup`. After a reload, recover it with `JSON.parse(localStorage.getItem("zap:" + id))`. Restore expired sessions from the saved order.
 
 ```javascript
 async function lookup(attempt) {
@@ -305,9 +286,4 @@ async function lookup(attempt) {
   return result
 }
 ```
-
-Only `deposited` confirms the position. Use the final `shares` and `destinationTxHash` for the receipt. Keep a pending order visible even if the app loses connectivity.
-
-<Accordion title="Resume tracking after a reload or an expired session">
-  Read `JSON.parse(localStorage.getItem("zap:" + id))` using the saved Zap ID. Recover a missing hash from wallet history before calling `lookup`. If the session expired, restore the user's saved record on your backend.
 </Accordion>

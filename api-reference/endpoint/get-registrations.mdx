@@ -10,4 +10,4 @@ Use the key for the project that requested verification. If `registration` is ab
 - For `state=active`, use the returned `vault` for cross-chain quotes. Wallet operations, positions and metrics also require `vault.supportsRedeem=true`.
 - For any other state, stop offering new transactions and check `reason` when present.
 
-Verification checks execution. It does not assess the vault's investment risk.
+[Disable a registration](/api-reference/endpoint/delete-registrations) to stop new quotes. Verification checks execution. It does not assess the vault's investment risk.
