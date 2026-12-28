@@ -24,7 +24,7 @@ Send this body to [POST /v1/zaps/aqua0/plan](/api-reference/endpoint/post-aqua0-
 }
 ```
 
-1. [Prepare](/api-reference/endpoint/post-aqua0-prepare) the Base withdrawal using the first step's `body`. Only uncommitted principal is available. [Exit the pool](/api-reference/zaps/aqua0-lp#exit-resize-or-move) first if needed.
+1. [Prepare](/api-reference/endpoint/post-aqua0-prepare) the Base withdrawal using the first step's `body`. You can withdraw up to `freePrincipal` without exiting the pool. Only a pending cross-chain swap can reduce that amount until it settles.
 2. [Confirm](/api-reference/endpoint/post-aqua0-confirm) with the withdrawal hash. Wait for `status=finalized`.
 3. Send the next step's `query` to [GET /v1/quotes](/api-reference/endpoint/get-a-quote-for-a-token-transfer#vault-deposits). [Simulate](/api-reference/endpoint/post-zap-simulate) and submit once. [Track the credited principal](/api-reference/zaps/wallet-flows#principal-balances).
 

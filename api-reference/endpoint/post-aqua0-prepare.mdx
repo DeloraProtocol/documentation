@@ -6,4 +6,6 @@ openapi: "POST /v1/zaps/aqua0/prepare"
 
 Set `action` to `deposit` or `withdraw` and supply the owner's `amount` in underlying units. After a swap or bridge, you can use `creditTxHash` instead of `amount` for a deposit.
 
+For withdrawals, set `amount` no higher than the owner's [`freePrincipal`](https://docs.aqua0.xyz/developers/deposit-and-withdraw#your-balance). Pool commitments don't reduce this limit. Only a pending cross-chain swap can reserve funds until it settles.
+
 Check `calls` in order. After each approval, wait for finality and prepare again. Save the returned `amount` for [confirmation](/api-reference/endpoint/post-aqua0-confirm).
