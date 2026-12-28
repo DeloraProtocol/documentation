@@ -124,11 +124,6 @@
               "api-reference/endpoint/get-prices",
               "api-reference/endpoint/get-token",
               {
-                "type": "link",
-                "title": "Zaps",
-                "href": "https://docs.delora.build/api-reference/zaps/overview"
-              },
-              {
                 "group": "Transaction Tracking",
                 "pages": [
                   "api-reference/transaction-tracking/overview",
@@ -161,36 +156,61 @@
             ]
           },
           {
-            "group": "Execution",
+            "group": "API Reference",
             "pages": [
-              "api-reference/endpoint/post-zap-simulate",
-              "api-reference/endpoint/get-zap-status"
+              {
+                "group": "Vaults",
+                "pages": [
+                  "api-reference/endpoint/get-zap-vaults",
+                  "api-reference/endpoint/get-vault-metrics",
+                  "api-reference/endpoint/get-vault-positions"
+                ]
+              },
+              {
+                "group": "Deposits & Withdrawals",
+                "pages": [
+                  "api-reference/endpoint/post-prepare-zap",
+                  "api-reference/endpoint/post-prepare-vault-deposit",
+                  "api-reference/endpoint/post-redeem-vault",
+                  "api-reference/endpoint/post-aqua0-plan",
+                  "api-reference/endpoint/post-aqua0-prepare",
+                  "api-reference/endpoint/post-aqua0-confirm"
+                ]
+              },
+              {
+                "group": "Liquidity Positions",
+                "pages": [
+                  "api-reference/endpoint/get-aqua0-lp-markets",
+                  "api-reference/endpoint/get-aqua0-lp-positions",
+                  "api-reference/endpoint/post-aqua0-lp-plan",
+                  "api-reference/endpoint/post-aqua0-lp-preview",
+                  "api-reference/endpoint/post-aqua0-lp-prepare",
+                  "api-reference/endpoint/post-aqua0-lp-confirm"
+                ]
+              },
+              {
+                "group": "Simulation & Status",
+                "pages": [
+                  "api-reference/endpoint/post-zap-simulate",
+                  "api-reference/endpoint/get-zap-status"
+                ]
+              },
+              {
+                "group": "Registrations",
+                "pages": [
+                  "api-reference/endpoint/get-registrations",
+                  "api-reference/endpoint/post-registrations",
+                  "api-reference/endpoint/delete-registrations"
+                ]
+              }
             ]
           },
           {
-            "group": "Zap reference",
+            "group": "Examples",
             "hidden": true,
             "searchable": true,
             "pages": [
-              "api-reference/endpoint/get-zap-vaults",
-              "api-reference/endpoint/post-prepare-zap",
-              "api-reference/endpoint/post-prepare-vault-deposit",
-              "api-reference/endpoint/post-redeem-vault",
-              "api-reference/endpoint/get-vault-positions",
-              "api-reference/endpoint/get-vault-metrics",
-              "api-reference/zaps/aqua0",
-              "api-reference/endpoint/post-aqua0-plan",
-              "api-reference/endpoint/post-aqua0-prepare",
-              "api-reference/endpoint/post-aqua0-confirm",
-              "api-reference/endpoint/get-aqua0-lp-markets",
-              "api-reference/endpoint/get-aqua0-lp-positions",
-              "api-reference/endpoint/post-aqua0-lp-plan",
-              "api-reference/endpoint/post-aqua0-lp-preview",
-              "api-reference/endpoint/post-aqua0-lp-prepare",
-              "api-reference/endpoint/post-aqua0-lp-confirm",
-              "api-reference/endpoint/post-registrations",
-              "api-reference/endpoint/get-registrations",
-              "api-reference/endpoint/delete-registrations"
+              "api-reference/zaps/aqua0"
             ]
           }
         ]
