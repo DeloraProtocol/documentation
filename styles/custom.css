@@ -93,3 +93,195 @@
 .provider-chain-tooltip[data-below="true"] {
   transform: none;
 }
+
+.zap-catalog h2 {
+  scroll-margin-top: 9rem;
+}
+
+.zap-table {
+  width: 100%;
+  min-width: 35rem;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.zap-table tr {
+  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.zap-table :is(th, td) {
+  padding: 0.625rem 0.875rem 0.625rem 0;
+  vertical-align: middle;
+}
+
+.zap-table :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.zap-table :is(th, .provider-name, .zap-address),
+.zap-table[data-kind="protocols"] td:nth-child(3) {
+  white-space: nowrap;
+}
+
+.zap-table :is(th, strong) {
+  font-weight: 600;
+}
+
+.zap-table img {
+  flex: none;
+  border-radius: 50%;
+}
+
+.zap-table code {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  border-radius: 0.25rem;
+  padding: 0.125rem 0.375rem;
+  font-size: 0.75rem;
+}
+
+.zap-table small {
+  display: block;
+  opacity: 0.75;
+  font-size: 0.75rem;
+}
+
+.zap-table .provider-name:hover,
+.zap-address a:hover,
+.zap-controls button:enabled:hover,
+.zap-retry {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.zap-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.zap-filters input {
+  grid-column: 1 / -1;
+}
+
+.zap-filters :is(select, input) {
+  min-width: 0;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  color: inherit;
+  border-radius: 0.5rem;
+  padding: 0.5rem;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.zap-filters select {
+  appearance: auto;
+}
+
+.dark .zap-filters select {
+  color-scheme: dark;
+}
+
+.zap-controls,
+.zap-address {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.zap-controls {
+  justify-content: space-between;
+  padding: 0.625rem 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.zap-catalog button,
+.zap-retry {
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.zap-controls button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.zap-address {
+  font: 0.8125rem ui-monospace, monospace;
+}
+
+.zap-address [role="status"]:not(:empty) {
+  position: absolute;
+  background: #1f2937;
+  color: white;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  pointer-events: none;
+}
+
+.zap-manual {
+  width: 9rem;
+  background: transparent;
+}
+
+.zap-address button {
+  padding: 0.375rem;
+}
+
+.zap-mobile {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .zap-table, .zap-table tbody {
+    display: block;
+    min-width: 0;
+  }
+
+  .zap-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .zap-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.375rem;
+    align-items: center;
+    padding: 0.75rem 0;
+  }
+
+  .zap-table tr td {
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .zap-table:not([data-kind="vaults"]) td:nth-child(n+3) {
+    grid-column: 1 / -1;
+  }
+
+  .zap-table[data-kind="vaults"] td:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+
+  .zap-mobile {
+    display: inline;
+  }
+}
+
+@media (max-width: 480px) {
+  .zap-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .zap-filters select:last-child {
+    grid-column: 1 / -1;
+  }
+}

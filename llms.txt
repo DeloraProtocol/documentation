@@ -96,7 +96,7 @@ Transaction Tracking endpoints require `x-api-key` and return data only for the 
 - Protocol: https://docs.delora.build/protocol/protocol-overview
 - API Reference: https://docs.delora.build/api-reference/openapi-spec
 - Vault Zaps: https://docs.delora.build/api-reference/zaps/overview
-- Supported Zap networks and assets: https://docs.delora.build/api-reference/zaps/supported-networks
+- Supported Zap protocols and chains: https://docs.delora.build/api-reference/zaps/supported-networks
 - Deposits, withdrawals and migrations: https://docs.delora.build/api-reference/zaps/wallet-flows
 - Liquidity Positions: https://docs.delora.build/api-reference/zaps/aqua0-lp
 - Transaction Tracking: https://docs.delora.build/api-reference/transaction-tracking/overview

@@ -1,35 +1,18 @@
 ---
-title: "Supported networks and assets"
-sidebarTitle: "Supported Networks & Assets"
-description: "Find vaults by chain and underlying token, then check whether a wallet can fund the deposit."
+title: "Supported Protocols & Chains"
+description: "Browse Zap destinations by protocol, chain and underlying token. Select a protocol or chain to see its vaults."
 "og:image": "https://docs.delora.build/images/docs-og.png"
 ---
 
-Build the destination list from the [live catalog](https://api.delora.build/v1/zaps/vaults). No key is required. Request a quote to check the user's source token, amount and wallet.
+import { ZapCatalog } from "/snippets/zap-catalog.jsx";
 
-## ERC-4626 destinations
+[Protocols](#supported-protocols) · [Chains](#supported-chains) · [Vault Explorer](#vault-explorer) · [Catalog API](/api-reference/endpoint/get-zap-vaults)
 
-| Network | Chain ID | Underlying tokens |
-| --- | ---: | --- |
-| Arbitrum | 42161 | USDC, USD₮0, WBTC, WETH |
-| Avalanche | 43114 | USDC |
-| Base | 8453 | USDC, WETH, cbBTC |
-| BNB Smart Chain | 56 | USDT |
-| Celo | 42220 | USDC |
-| Ethereum | 1 | DAI, USDC, USDT, WBTC, WETH |
-| Gnosis | 100 | DAI |
-| HyperEVM | 999 | USDC |
-| Ink | 57073 | USDG |
-| Katana | 747474 | vbUSDC |
-| Linea | 59144 | weETH |
-| MegaETH | 4326 | WETH |
-| Monad | 143 | USDC |
-| Plasma | 9745 | USDT0 |
-| Polygon | 137 | USDC |
-| Robinhood | 4663 | USDG |
-| Unichain | 130 | WETH |
+<ZapCatalog />
 
-### Find a USDC vault on Celo
+## Find a USDC vault on Celo
+
+The [public catalog](https://api.delora.build/v1/zaps/vaults) needs no API key. This example lists ERC-4626 vaults.
 
 ```bash
 curl -fsS 'https://api.delora.build/v1/zaps/vaults?chainId=42220&assetSymbol=USDC' |
@@ -46,7 +29,5 @@ Use `destinationChainId` and `destinationCurrency` to identify the vault. Check 
 - **Same chain.** [Prepare a deposit](/api-reference/endpoint/post-prepare-vault-deposit) with the underlying asset or swap first.
 - **Another EVM chain.** [Request a quote](/api-reference/zaps/quickstart#2-request-the-quote). Use `0x0000000000000000000000000000000000000000` for native input. Relay excludes native input on Gnosis. New Zaps on Metis are paused.
 - **Solana.** [Pay with SOL or USDC](/api-reference/zaps/solana) and supply an EVM receiver.
-
-## Other vaults
 
 For [principal balances](/api-reference/zaps/wallet-flows#principal-balances), read `aqua0` for EVM and `aqua0Solana` for Solana. Use [markets](/api-reference/endpoint/get-aqua0-lp-markets) for two-token pools.
