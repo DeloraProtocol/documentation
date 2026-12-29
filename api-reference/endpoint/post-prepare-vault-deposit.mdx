@@ -26,6 +26,8 @@ curl -sS https://api.delora.build/v1/zaps/vaults/prepare \
 
 For another vault, copy `destinationChainId` to `chainId` and `destinationCurrency` to `vault` from the [catalog](/api-reference/endpoint/get-zap-vaults). Set `asset` to the underlying token.
 
+For [Safe](/api-reference/zaps/wallet-flows#execute-with-safe), set `safeBatch: true` and submit only `safeTransaction`.
+
 ## Sign a direct deposit
 
 Omit `originCurrency`, `walletMode` and `continuation` when the user holds the underlying token. The response contains `approvals` and `deposit` directly.

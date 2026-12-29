@@ -6,6 +6,6 @@ openapi: "POST /v1/zaps/prepare"
 
 Choose a token and a vault, or two different vaults. Send `amount` in base units of the input token or vault shares. Use the zero address for native EVM currency.
 
-`slippageBps` defaults to `50` (0.5%). On EVM the sender receives the output by default. For a Solana source, pass an EVM receiver. Omit `fee` and `integrator`.
+`slippageBps` defaults to `50` (0.5%). On EVM the sender receives the output by default. For a [Safe](/api-reference/zaps/wallet-flows#execute-with-safe), set `safeBatch: true` and specify `receiverAddress` for cross-chain transfers. For a Solana source, pass an EVM receiver. Omit `fee` and `integrator`.
 
 Follow [`step`](/api-reference/zaps/wallet-flows#execute-one-step-at-a-time) and save `continuation`. For [project vaults](/api-reference/endpoint/get-registrations), require an active registration and `vault.supportsRedeem=true`.

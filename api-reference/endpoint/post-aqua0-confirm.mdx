@@ -4,4 +4,6 @@ openapi: "POST /v1/zaps/aqua0/confirm"
 "og:image": "https://docs.delora.build/images/docs-og.png"
 ---
 
-Pass the `amount` returned by prepare and the `txHash` of the owner's direct vault transaction. A token approval or a call through a wrapper won't match. Continue only when `status=finalized`.
+Pass the prepared `amount` and the on-chain `txHash` of the deposit or withdrawal. Direct wallet calls and [Safe executions](/api-reference/zaps/wallet-flows#execute-with-safe) are supported. An approval alone won't match.
+
+Set `includePending: true` to poll. Retry the same hash on `pending` or `waiting_for_finality`. Stop on `failed`. Continue only on `finalized`.

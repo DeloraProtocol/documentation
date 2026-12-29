@@ -40,9 +40,11 @@ In this example, `splitBps=5232` allocates 52.32% to side 0. Follow `movements[]
 | 0 · USDC | 52.32 USDC | Deposit USDC directly. |
 | 1 · USDT | 47.68 USDC | Swap to USDT. Pass the finalized swap hash as `creditTxHash` when preparing the USDT deposit. |
 
+Each side needs at least $10 after fees. Check the [plan warnings](/api-reference/endpoint/post-aqua0-lp-plan) before previewing.
+
 1. Before funding, [preview](/api-reference/endpoint/post-aqua0-lp-preview) with `previewBeforeFunding.body.amounts` in token base units. Use the swap minimum for USDT.
 2. [Prepare](/api-reference/endpoint/post-aqua0-prepare) and [confirm](/api-reference/endpoint/post-aqua0-confirm) each deposit. Set `enter.body.amounts` to the actual principal credited to each `destinationSide`.
-3. [Prepare](/api-reference/endpoint/post-aqua0-lp-prepare) and sign in `callSides` order. [Confirm](/api-reference/endpoint/post-aqua0-lp-confirm) with both finalized `txHashes` in pool order.
+3. [Prepare](/api-reference/endpoint/post-aqua0-lp-prepare) and sign in `callSides` order. [Confirm](/api-reference/endpoint/post-aqua0-lp-confirm) with both `txHashes` in pool order or one `txHash` for a Safe batch.
 
 ## Exit, resize or move
 
