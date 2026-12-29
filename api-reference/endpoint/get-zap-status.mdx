@@ -5,7 +5,7 @@ openapi: "GET /v1/zaps/status"
 "og:image": "https://docs.delora.build/images/docs-og.png"
 ---
 
-Send `id=destinationAction.id` and `sourceTxHash` with the issuing project's key. Use the source deposit transaction hash or the original, case-sensitive Solana signature. Add `sourceExecution=atomic` for a wallet batch.
+Send `id=destinationAction.id` and `sourceTxHash` with the issuing project's key. Use the source deposit transaction hash or the original, case-sensitive Solana signature. Use `sourceExecution=atomic` for `wallet_sendCalls`. For Safe, use `sourceExecution=safe` and the on-chain execution hash.
 
 ## Read the result
 
@@ -27,6 +27,7 @@ Use the original ID and hash with increasing intervals.
 | Status | Waiting for |
 | --- | --- |
 | `source_unconfirmed` | Source transaction, receipt or Solana finality |
+| `waiting_for_finality` | Finality of the mined Safe transaction |
 | `verification_pending` | Source execution proof, such as a wallet batch trace |
 | `source_confirmed` | Matching Relay order update |
 | `bridging` | Bridge delivery |

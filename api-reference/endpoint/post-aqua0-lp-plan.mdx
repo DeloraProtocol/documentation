@@ -10,4 +10,6 @@ At least one side must be a position. Use `amount` for a wallet input or `from.a
 - For migrations, `reverse=true` pairs source side 0 with destination side 1. Follow `destinationSide` on each movement. For `requiresTopUp=true`, fund the missing side before entry.
 - Only `kind=transfer` has steps. `empty` has no funds to move and `reusePrincipal` keeps the existing balance.
 
+For a destination pool, check `minimumBacking.sides` and `warnings` before preview. `AQUA0_BELOW_MINIMUM` lists underfunded sides in `belowMinimumSides`. The estimates exclude fees. A null `estimatedBudgetUsd` means the price is unavailable.
+
 For 1inch Aqua use position `0` without ticks. The planner doesn't support resizing a fixed range. See [the one-token example](/api-reference/zaps/aqua0-lp).

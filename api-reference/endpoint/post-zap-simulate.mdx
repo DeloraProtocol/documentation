@@ -5,7 +5,7 @@ openapi: "POST /v1/zaps/simulate"
 "og:image": "https://docs.delora.build/images/docs-og.png"
 ---
 
-Send `destinationAction.id` as the `id` query parameter with the issuing project's key. Leave the body empty. Run this check after approvals and before signing.
+Send `destinationAction.id` as the `id` query parameter with the issuing project's key. Leave the body empty. For direct execution, wait for approvals to settle before simulating.
 
 ## Choose a preflight mode
 
@@ -14,6 +14,9 @@ Send `destinationAction.id` as the `id` query parameter with the issuing project
 | Omitted or `false` | Preview source execution and destination credit. EVM previews may supply balances or approvals. Solana requires a funded payer and accepts only this mode. |
 | `true` | Check a direct EVM transaction against the wallet's actual balance, allowance and native gas funds. |
 | `atomic` | Check an EVM approval and payment together. Returns ordered `wallet.calls`. |
+| `safe` | Check the Safe's balance and ordered calls, including any approvals. Returns `safeTransaction`. |
+
+For a [Safe](/api-reference/zaps/wallet-flows#execute-with-safe), check the quoted destination receiver before proposing the transaction. The simulation and `wallet.gasEstimate` cover the inner calls. Check signatures, guards and outer transaction gas in Safe.
 
 ## Check the result
 

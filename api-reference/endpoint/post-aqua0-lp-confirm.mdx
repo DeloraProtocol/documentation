@@ -4,6 +4,11 @@ openapi: "POST /v1/zaps/aqua0/lp/confirm"
 "og:image": "https://docs.delora.build/images/docs-og.png"
 ---
 
-Send the original EVM action and two distinct, finalized `txHashes` in vault order. Omit `completedSide` and `completedTxHash` even if you resumed a partial operation.
+Send the original EVM action without `completedSide` or `completedTxHash`. Use one hash format per request.
+
+- **Two transactions** — pass two distinct `txHashes` in vault order, including when you resumed a partial operation.
+- **One Safe batch** — pass the on-chain `txHash` that executed both commitments.
+
+With `includePending: true`, retry on `pending` or `waiting_for_finality`. For two transactions, `sides` reports progress in vault order. Stop on `failed` and check both sides before retrying.
 
 After confirmation, refresh [positions](/api-reference/endpoint/get-aqua0-lp-positions). Confirm Solana signatures on Solana.

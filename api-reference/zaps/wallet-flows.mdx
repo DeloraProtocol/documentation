@@ -36,7 +36,7 @@ The first step is `redeemBeforeMigration`. The Arbitrum shares in `preview` are 
 
 ## Execute one step at a time
 
-Check the chain, accounts, amounts and minimums. Wait for each approval to succeed before signing the next call.
+Check the chain, accounts, amounts and minimums. When submitting separate calls, wait for each approval to succeed before signing the next call.
 
 | `step` | Calls in order | Next action |
 | --- | --- | --- |
@@ -47,21 +47,33 @@ Check the chain, accounts, amounts and minimums. Wait for each approval to succe
 | `swapAfterRedeem`, `bridge` | `approvals` → `quote.calldata` | Verify the swap or track delivery. |
 | `bridgeAndDeposit` | [Execute the nested quote](/api-reference/zaps/quickstart) | Track the Zap until `deposited`. |
 
+## Execute with Safe
+
+Set `safeBatch: true` and use the Safe address as `senderAddress` (or `owner` for Aqua0). For a cross-chain Zap, set `receiverAddress` explicitly. Verify that the recipient controls that address on the destination chain.
+
+- **Steps that return `safeTransaction`** — Propose the returned `safeTransaction` once. Keep `to`, `value`, `data` and `operation` unchanged. A single call uses `operation: 0`. A batch uses `operation: 1` to run MultiSendCallOnly. Skip the individual calls when submitting the batch.
+- **Cross-chain deposit** — For `step=bridgeAndDeposit`, use `quote.destinationAction.id` to [simulate with `walletPreflight=safe`](/api-reference/endpoint/post-zap-simulate). Propose the simulation's `safeTransaction`. Check `quote.destinationAction.quoteValidUntil` before execution. [Track the deposit](/api-reference/endpoint/get-zap-status) with `sourceExecution=safe`.
+
+Use the **on-chain execution hash** for confirmation and continuation. The Safe proposal hash cannot be used to look up a receipt.
+
 ## Resume after a swap or redemption
 
-Send the following body to `POST /v1/zaps/prepare`. Use the direct swap or redemption hash from `senderAddress` once per order. Approval hashes and nested wallet calls won't verify.
+Send the swap or redemption hash to `POST /v1/zaps/prepare`. Use the direct transaction for a regular wallet or the executed transaction for a Safe. Associate each hash with one order. An approval alone cannot fund the next step.
 
 ```js
 function resumeBody(request, result, txHash) {
-  if (!result.requiresDirectTransaction || !result.continuation) {
+  if (!result.continuation) {
     throw new Error("This step has no continuation")
   }
   return {
     ...(result.continuationRequest ?? request),
+    includePending: true,
     continuation: { ...result.continuation, txHash }
   }
 }
 ```
+
+With `includePending: true`, repeat the same request while `status` is `pending` or `waiting_for_finality`. Stop on `failed`. When the response contains `fundingStatus=finalized`, follow the new `step`.
 
 If redemption leads to a swap, submit `continuationRequest` with the **swap** hash next. `creditedAssets` is the verified amount received. `minimumReceived` protects the intermediate token and `minimumOutput` protects the final output.
 

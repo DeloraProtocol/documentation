@@ -32,7 +32,7 @@ If you choose `alternativeBeforeBridgeSubmission`, switch before submitting the 
 
 ## Deposit from a wallet
 
-Use `amount` for an existing balance or `creditTxHash` for a finalized incoming transfer. Bind each hash to one order. After any approval, prepare again. Confirm the deposit with the returned `amount` and deposit hash.
+Use `amount` for an existing balance or `creditTxHash` for a finalized incoming transfer. Bind each hash to one order. After a standalone approval, prepare again. A [Safe batch](/api-reference/zaps/wallet-flows#execute-with-safe) can include both approval and deposit. Confirm the deposit with the returned `amount` and deposit hash.
 
 ## When the plan starts with a swap
 

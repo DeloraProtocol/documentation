@@ -12,6 +12,8 @@ The [deposit example](/api-reference/zaps/quickstart) uses a funded Base wallet 
 
 Set `destinationAction=vaultDeposit` and pass the [catalog](/api-reference/endpoint/get-zap-vaults) vault address in `destinationCurrency`. Use a different destination chain and send your project key in `x-api-key`. The response includes a `destinationAction` object with the Zap ID, receiver, simulation and expiry.
 
+For EVM vault deposits, request a longer signing window with `zapQuoteWindowSeconds` (60–300). Eligible Relay routes without a source swap can allow up to five minutes. Other routes keep the 60-second limit. Provider deadlines can shorten either window. Check `destinationAction.quoteValidUntil` before signing and execution.
+
 For Zaps, `amount` sets the source budget. Use `destinationAction.simulation.sourceSpend` for the simulated debit and `destinationAction.simulation.assets` for the underlying deposit. For ERC-4626, `outputAmount` and `minOutputAmount` use share units. When `positionUnit=principal`, display [Aqua0](/api-reference/zaps/aqua0) `expectedPrincipal` and `minimumPrincipal` using `positionDecimals`. Follow the [Zap quickstart](/api-reference/zaps/quickstart) for preflight, signing and settlement.
 
 ## Amounts

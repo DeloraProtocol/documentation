@@ -56,13 +56,13 @@ Key endpoints:
 
 - `GET /v1/quotes` - Get an executable transfer, swap or vault deposit quote.
 - `GET /v1/zaps/vaults` - Filter vaults by chainId, asset, assetSymbol and protocol. Pass the vault address as destinationCurrency with destinationAction=vaultDeposit to GET /v1/quotes.
-- `POST /v1/zaps/prepare` - Prepare a vault deposit, redemption or migration. Use step to select the next wallet action.
+- `POST /v1/zaps/prepare` - Prepare a vault deposit, redemption or migration. Use step to select the next wallet action. Set safeBatch to true for Safe and specify the destination receiver for cross-chain execution.
 - `POST /v1/zaps/vaults/prepare` - Prepare a same-chain deposit with an optional swap.
 - `POST /v1/zaps/vaults/redeem` - Redeem shares into the underlying or route proceeds to a wallet.
 - `GET /v1/zaps/vaults/positions` - Read wallet share balances, withdrawal limits and partial results.
 - `GET /v1/zaps/vaults/metrics` - Read paginated vault metrics and deposit limits.
-- `POST /v1/zaps/simulate` - Recheck a Zap before signing.
-- `GET /v1/zaps/status` - Verify a vault deposit by Zap ID and source hash. Only deposited confirms success.
+- `POST /v1/zaps/simulate` - Recheck a Zap before signing. Use walletPreflight=safe to prepare a Safe transaction for a cross-chain deposit.
+- `GET /v1/zaps/status` - Verify a vault deposit by Zap ID and source hash. For Safe, pass sourceExecution=safe and the on-chain execution hash. Only deposited confirms success.
 - `POST /v1/zaps/aqua0/plan` - Plan an Aqua0 transfer.
 - `POST /v1/zaps/aqua0/prepare` - Prepare a vault transaction.
 - `POST /v1/zaps/aqua0/confirm` - Confirm a vault transaction.
@@ -71,7 +71,7 @@ Key endpoints:
 - `POST /v1/zaps/aqua0/lp/plan` - Plan an LP change.
 - `POST /v1/zaps/aqua0/lp/preview` - Preview an LP entry.
 - `POST /v1/zaps/aqua0/lp/prepare` - Prepare LP commitments.
-- `POST /v1/zaps/aqua0/lp/confirm` - Confirm LP commitments.
+- `POST /v1/zaps/aqua0/lp/confirm` - Confirm both sides with txHashes in vault order or txHash for a single Safe batch.
 - `POST /v1/zaps/registrations` - Request vault verification (only when registration is enabled).
 - `GET /v1/zaps/registrations` - List project vaults (only when registration is enabled).
 - `DELETE /v1/zaps/registrations` - Disable a project vault (only when registration is enabled).

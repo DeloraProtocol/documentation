@@ -209,6 +209,17 @@
                 "fastestVerified"
               ]
             }
+          },
+          {
+            "name": "zapQuoteWindowSeconds",
+            "in": "query",
+            "required": false,
+            "description": "Requested signing time for EVM vault deposits. Defaults to 60 seconds. Eligible Relay quotes can allow longer. Respect destinationAction.quoteValidUntil.",
+            "schema": {
+              "type": "integer",
+              "minimum": 60,
+              "maximum": 300
+            }
           }
         ],
         "responses": {
@@ -1888,7 +1899,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PrepareDepositResult"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PrepareDepositResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ZapStepProgress"
+                    }
+                  ]
                 }
               }
             }
@@ -1998,13 +2016,14 @@
             "name": "walletPreflight",
             "in": "query",
             "required": false,
-            "description": "Use true after EVM approval or atomic for a batch. Omit or use false on Solana. Both EVM modes return 400 on Solana.",
+            "description": "Use true for a funded EVM wallet, atomic for wallet_sendCalls or safe for a Safe transaction. On Solana omit this parameter or use false.",
             "schema": {
               "type": "string",
               "enum": [
                 "false",
                 "true",
-                "atomic"
+                "atomic",
+                "safe"
               ],
               "default": "false"
             }
@@ -2282,11 +2301,12 @@
             "name": "sourceExecution",
             "in": "query",
             "required": false,
-            "description": "Supply only for an atomic EVM wallet batch.",
+            "description": "Use atomic for wallet_sendCalls or safe with the on-chain execution hash of the Safe transaction.",
             "schema": {
               "type": "string",
               "enum": [
-                "atomic"
+                "atomic",
+                "safe"
               ]
             }
           }
@@ -3134,7 +3154,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AquaPrepared"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AquaPrepared"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ZapStepProgress"
+                    }
+                  ]
                 }
               }
             }
@@ -3206,7 +3233,7 @@
       "post": {
         "operationId": "postAqua0Confirm",
         "summary": "Confirm a vault transaction",
-        "description": "Verifies the finalized vault receipt and the owner’s balance change.",
+        "description": "Confirm a direct or Safe vault transaction and verify the balance change.",
         "tags": [
           "Aqua0"
         ],
@@ -3241,7 +3268,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AquaConfirmed"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AquaConfirmed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ZapConfirmationProgress"
+                    }
+                  ]
                 }
               }
             }
@@ -3921,7 +3955,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LpPrepared"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/LpPrepared"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ZapStepProgress"
+                    }
+                  ]
                 }
               }
             }
@@ -3993,7 +4034,7 @@
       "post": {
         "operationId": "postAqua0LpConfirm",
         "summary": "Confirm LP commitments",
-        "description": "Verifies the two finalized EVM transactions for a position change.",
+        "description": "Confirm one Safe batch with txHash or two separate transactions with txHashes in vault order.",
         "tags": [
           "Aqua0"
         ],
@@ -4037,7 +4078,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LpConfirmed"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/LpConfirmed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LpSafeConfirmed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ZapConfirmationProgress"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ZapLpProgress"
+                    }
+                  ]
                 }
               }
             }
@@ -4412,7 +4466,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PrepareZapResult"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PrepareZapResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ZapStepProgress"
+                    }
+                  ]
                 }
               }
             }
@@ -4561,7 +4622,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RedeemVaultResult"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RedeemVaultResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ZapStepProgress"
+                    }
+                  ]
                 }
               }
             }
@@ -6937,7 +7005,7 @@
           },
           "gasEstimate": {
             "type": "string",
-            "description": "Estimated source gas units.",
+            "description": "Estimated gas units for the inner calls. Excludes Safe execution overhead.",
             "pattern": "^[0-9]+$"
           },
           "atomicRequired": {
@@ -6952,8 +7020,8 @@
             "items": {
               "$ref": "#/components/schemas/QuoteCalldataDto"
             },
-            "description": "Ordered wallet calls for atomic execution only.",
-            "minItems": 2,
+            "description": "Calls in execution order for atomic wallets or Safe.",
+            "minItems": 1,
             "maxItems": 3
           }
         },
@@ -7066,7 +7134,7 @@
           },
           "wallet": {
             "$ref": "#/components/schemas/ZapWalletCheck",
-            "description": "EVM preflight only. Atomic checks include calls and atomicRequired. Direct checks omit both."
+            "description": "Preflight for the EVM sender. Safe and atomic modes return the ordered inner calls."
           },
           "sourceValue": {
             "type": "string",
@@ -7116,6 +7184,9 @@
               "wallet",
               "simulated"
             ]
+          },
+          "safeTransaction": {
+            "$ref": "#/components/schemas/ZapSafeTransaction"
           }
         },
         "required": [
@@ -7607,6 +7678,26 @@
           },
           "assetDecimals": {
             "type": "integer"
+          },
+          "quoteWindow": {
+            "type": "object",
+            "properties": {
+              "requestedSeconds": {
+                "type": "integer",
+                "minimum": 60,
+                "maximum": 300
+              },
+              "limitedBy": {
+                "type": "string",
+                "enum": [
+                  "provider",
+                  "route"
+                ]
+              }
+            },
+            "required": [
+              "requestedSeconds"
+            ]
           }
         },
         "required": [
@@ -7746,6 +7837,7 @@
               "awaiting_source",
               "quote_expired",
               "source_unconfirmed",
+              "waiting_for_finality",
               "source_confirmed",
               "source_reverted",
               "verification_pending",
@@ -8203,7 +8295,7 @@
               "ZAP_MINIMUM_CHANGED"
             ],
             "type": "string",
-            "description": "Machine-readable Delora error code.\n- NO_AVAILABLE_QUOTES: No bridge or exchange adapter returned an executable quote for the requested transfer.\n- AMOUNT_TOO_LOW: The requested input amount is below the minimum supported by the available bridge route.\n- WRONG_ADDRESS: A wallet address is missing, malformed, or incompatible with the requested chain type.\n- RATE_LIMIT: The request exceeded the configured rate limit.\n- SLIPPAGE_EXCEEDED: The expected output amount fell below the route's permitted minimum.\n- ADAPTER_BAD_REQUEST: An upstream bridge or exchange adapter rejected the request as invalid.\n- ADAPTER_UNAUTHORIZED: An upstream bridge or exchange adapter rejected the request because credentials are missing or invalid.\n- ADAPTER_INTERNAL: An upstream bridge or exchange adapter failed with an internal error.\n- VALIDATION_ERROR: The request failed Delora API validation, including invalid query parameters, body fields, or address formats.\n- NOT_FOUND: The requested chain, token, or resource was not found.\n- UNKNOWN: The request failed with an unexpected error that does not map to a more specific code.\n- ZAP_PROJECT_MISMATCH — The requested integrator differs from the project of the API key.\n- ZAP_PROJECT_FORBIDDEN — The project is not allowed to perform this Zap operation.\n- ZAP_AUTH_REQUIRED — A valid project API key is required for this Zap operation.\n- VAULT_DEPOSIT_UNAVAILABLE — No route passed the required vault deposit checks.\n- WALLET_PREFLIGHT_UNSUPPORTED — The selected wallet preflight mode is unavailable for this source chain.\n- ZAP_QUOTE_EXPIRED — The Zap quote expired. Request a new quote.\n- ZAP_WALLET_FUNDING_REQUIRED — The wallet needs a sufficient token balance and allowance.\n- ZAP_SIMULATION_UNAVAILABLE — The Zap could not be verified against current chain state.\n- ZAP_STATUS_UNAVAILABLE — The bridge status cannot be verified right now. Retry the status lookup.\n- GAS_PRICING_UNAVAILABLE — The origin wallet gas cost could not be priced.\n- ZAP_QUOTE_CONFLICT — The Zap identifier is already in use. Request a new quote.\n- ZAP_DIRECT_TRANSACTION_REQUIRED — Sequential execution requires a direct transaction from the sender.\n- ZAP_STEP_PENDING — Wait for finality and retry preparation with the same transaction hash.\n- ZAP_STEP_REVERTED — The first transaction reverted.\n- ZAP_STEP_MISMATCH — The first transaction does not match the requested funding.\n- ZAP_MINIMUM_CHANGED — Review the new minimum. To accept it, set continuation.acceptedMinimumOutput and retry preparation.",
+            "description": "Machine-readable Delora error code.\n- NO_AVAILABLE_QUOTES: No bridge or exchange adapter returned an executable quote for the requested transfer.\n- AMOUNT_TOO_LOW: The requested input amount is below the minimum supported by the available bridge route.\n- WRONG_ADDRESS: A wallet address is missing, malformed, or incompatible with the requested chain type.\n- RATE_LIMIT: The request exceeded the configured rate limit.\n- SLIPPAGE_EXCEEDED: The expected output amount fell below the route's permitted minimum.\n- ADAPTER_BAD_REQUEST: An upstream bridge or exchange adapter rejected the request as invalid.\n- ADAPTER_UNAUTHORIZED: An upstream bridge or exchange adapter rejected the request because credentials are missing or invalid.\n- ADAPTER_INTERNAL: An upstream bridge or exchange adapter failed with an internal error.\n- VALIDATION_ERROR: The request failed Delora API validation, including invalid query parameters, body fields, or address formats.\n- NOT_FOUND: The requested chain, token, or resource was not found.\n- UNKNOWN: The request failed with an unexpected error that does not map to a more specific code.\n- ZAP_PROJECT_MISMATCH — The requested integrator differs from the project of the API key.\n- ZAP_PROJECT_FORBIDDEN — The project is not allowed to perform this Zap operation.\n- ZAP_AUTH_REQUIRED — A valid project API key is required for this Zap operation.\n- VAULT_DEPOSIT_UNAVAILABLE — No route passed the required vault deposit checks.\n- WALLET_PREFLIGHT_UNSUPPORTED — The selected wallet preflight mode is unavailable for this source chain.\n- ZAP_QUOTE_EXPIRED — The Zap quote expired. Request a new quote.\n- ZAP_WALLET_FUNDING_REQUIRED — The wallet needs a sufficient token balance and allowance.\n- ZAP_SIMULATION_UNAVAILABLE — The Zap could not be verified against current chain state.\n- ZAP_STATUS_UNAVAILABLE — The bridge status cannot be verified right now. Retry the status lookup.\n- GAS_PRICING_UNAVAILABLE — The origin wallet gas cost could not be priced.\n- ZAP_QUOTE_CONFLICT — The Zap identifier is already in use. Request a new quote.\n- ZAP_DIRECT_TRANSACTION_REQUIRED — Sequential execution requires a direct sender or a supported Safe proxy.\n- ZAP_STEP_PENDING — Wait for finality and retry preparation with the same transaction hash.\n- ZAP_STEP_REVERTED — The first transaction reverted.\n- ZAP_STEP_MISMATCH — The first transaction does not match the requested funding.\n- ZAP_MINIMUM_CHANGED — Review the new minimum. To accept it, set continuation.acceptedMinimumOutput and retry preparation.",
             "x-enumDescriptions": [
               "No bridge or exchange adapter returned an executable quote for the requested transfer.",
               "The requested input amount is below the minimum supported by the available bridge route.",
@@ -8227,7 +8319,7 @@
               "The bridge status cannot be verified right now. Retry the status lookup.",
               "The origin wallet gas cost could not be priced.",
               "The Zap identifier is already in use. Request a new quote.",
-              "Sequential execution requires a direct transaction from the sender.",
+              "Sequential execution requires a direct sender or a supported Safe proxy.",
               "Wait for finality and retry preparation with the same transaction hash.",
               "The first transaction reverted.",
               "The first transaction does not match the requested funding.",
@@ -8744,7 +8836,7 @@
               "ZAP_MINIMUM_CHANGED"
             ],
             "type": "string",
-            "description": "Machine-readable Delora error code.\n- NO_AVAILABLE_QUOTES: No bridge or exchange adapter returned an executable quote for the requested transfer.\n- AMOUNT_TOO_LOW: The requested input amount is below the minimum supported by the available bridge route.\n- WRONG_ADDRESS: A wallet address is missing, malformed, or incompatible with the requested chain type.\n- RATE_LIMIT: The request exceeded the configured rate limit.\n- SLIPPAGE_EXCEEDED: The expected output amount fell below the route's permitted minimum.\n- ADAPTER_BAD_REQUEST: An upstream bridge or exchange adapter rejected the request as invalid.\n- ADAPTER_UNAUTHORIZED: An upstream bridge or exchange adapter rejected the request because credentials are missing or invalid.\n- ADAPTER_INTERNAL: An upstream bridge or exchange adapter failed with an internal error.\n- VALIDATION_ERROR: The request failed Delora API validation, including invalid query parameters, body fields, or address formats.\n- NOT_FOUND: The requested chain, token, or resource was not found.\n- UNKNOWN: The request failed with an unexpected error that does not map to a more specific code.\n- ZAP_PROJECT_MISMATCH — The requested integrator differs from the project of the API key.\n- ZAP_PROJECT_FORBIDDEN — The project is not allowed to perform this Zap operation.\n- ZAP_AUTH_REQUIRED — A valid project API key is required for this Zap operation.\n- VAULT_DEPOSIT_UNAVAILABLE — No route passed the required vault deposit checks.\n- WALLET_PREFLIGHT_UNSUPPORTED — The selected wallet preflight mode is unavailable for this source chain.\n- ZAP_QUOTE_EXPIRED — The Zap quote expired. Request a new quote.\n- ZAP_WALLET_FUNDING_REQUIRED — The wallet needs a sufficient token balance and allowance.\n- ZAP_SIMULATION_UNAVAILABLE — The Zap could not be verified against current chain state.\n- ZAP_STATUS_UNAVAILABLE — The bridge status cannot be verified right now. Retry the status lookup.\n- GAS_PRICING_UNAVAILABLE — The origin wallet gas cost could not be priced.\n- ZAP_QUOTE_CONFLICT — The Zap identifier is already in use. Request a new quote.\n- ZAP_DIRECT_TRANSACTION_REQUIRED — Sequential execution requires a direct transaction from the sender.\n- ZAP_STEP_PENDING — Wait for finality and retry preparation with the same transaction hash.\n- ZAP_STEP_REVERTED — The first transaction reverted.\n- ZAP_STEP_MISMATCH — The first transaction does not match the requested funding.\n- ZAP_MINIMUM_CHANGED — Review the new minimum. To accept it, set continuation.acceptedMinimumOutput and retry preparation.",
+            "description": "Machine-readable Delora error code.\n- NO_AVAILABLE_QUOTES: No bridge or exchange adapter returned an executable quote for the requested transfer.\n- AMOUNT_TOO_LOW: The requested input amount is below the minimum supported by the available bridge route.\n- WRONG_ADDRESS: A wallet address is missing, malformed, or incompatible with the requested chain type.\n- RATE_LIMIT: The request exceeded the configured rate limit.\n- SLIPPAGE_EXCEEDED: The expected output amount fell below the route's permitted minimum.\n- ADAPTER_BAD_REQUEST: An upstream bridge or exchange adapter rejected the request as invalid.\n- ADAPTER_UNAUTHORIZED: An upstream bridge or exchange adapter rejected the request because credentials are missing or invalid.\n- ADAPTER_INTERNAL: An upstream bridge or exchange adapter failed with an internal error.\n- VALIDATION_ERROR: The request failed Delora API validation, including invalid query parameters, body fields, or address formats.\n- NOT_FOUND: The requested chain, token, or resource was not found.\n- UNKNOWN: The request failed with an unexpected error that does not map to a more specific code.\n- ZAP_PROJECT_MISMATCH — The requested integrator differs from the project of the API key.\n- ZAP_PROJECT_FORBIDDEN — The project is not allowed to perform this Zap operation.\n- ZAP_AUTH_REQUIRED — A valid project API key is required for this Zap operation.\n- VAULT_DEPOSIT_UNAVAILABLE — No route passed the required vault deposit checks.\n- WALLET_PREFLIGHT_UNSUPPORTED — The selected wallet preflight mode is unavailable for this source chain.\n- ZAP_QUOTE_EXPIRED — The Zap quote expired. Request a new quote.\n- ZAP_WALLET_FUNDING_REQUIRED — The wallet needs a sufficient token balance and allowance.\n- ZAP_SIMULATION_UNAVAILABLE — The Zap could not be verified against current chain state.\n- ZAP_STATUS_UNAVAILABLE — The bridge status cannot be verified right now. Retry the status lookup.\n- GAS_PRICING_UNAVAILABLE — The origin wallet gas cost could not be priced.\n- ZAP_QUOTE_CONFLICT — The Zap identifier is already in use. Request a new quote.\n- ZAP_DIRECT_TRANSACTION_REQUIRED — Sequential execution requires a direct sender or a supported Safe proxy.\n- ZAP_STEP_PENDING — Wait for finality and retry preparation with the same transaction hash.\n- ZAP_STEP_REVERTED — The first transaction reverted.\n- ZAP_STEP_MISMATCH — The first transaction does not match the requested funding.\n- ZAP_MINIMUM_CHANGED — Review the new minimum. To accept it, set continuation.acceptedMinimumOutput and retry preparation.",
             "x-enumDescriptions": [
               "No bridge or exchange adapter returned an executable quote for the requested transfer.",
               "The requested input amount is below the minimum supported by the available bridge route.",
@@ -8768,7 +8860,7 @@
               "The bridge status cannot be verified right now. Retry the status lookup.",
               "The origin wallet gas cost could not be priced.",
               "The Zap identifier is already in use. Request a new quote.",
-              "Sequential execution requires a direct transaction from the sender.",
+              "Sequential execution requires a direct sender or a supported Safe proxy.",
               "Wait for finality and retry preparation with the same transaction hash.",
               "The first transaction reverted.",
               "The first transaction does not match the requested funding.",
@@ -9218,6 +9310,16 @@
           "creditTxHash": {
             "type": "string",
             "pattern": "^0x[0-9a-fA-F]{64}$"
+          },
+          "safeBatch": {
+            "type": "boolean",
+            "default": false,
+            "description": "Use the Safe as the sender or owner. Prepare one Safe transaction for the current EVM step. Set receiverAddress explicitly for cross-chain transfers."
+          },
+          "includePending": {
+            "type": "boolean",
+            "default": false,
+            "description": "When confirming a transaction, return pending, waiting_for_finality or failed in the response. Retry only while retryable is true."
           }
         },
         "required": [
@@ -9274,6 +9376,11 @@
           "txHash": {
             "type": "string",
             "pattern": "^0x[0-9a-fA-F]{64}$"
+          },
+          "includePending": {
+            "type": "boolean",
+            "default": false,
+            "description": "When confirming a transaction, return pending, waiting_for_finality or failed in the response. Retry only while retryable is true."
           }
         },
         "required": [
@@ -9357,6 +9464,15 @@
           },
           "requiresReceiptVerification": {
             "type": "boolean"
+          },
+          "fundingStatus": {
+            "type": "string",
+            "enum": [
+              "finalized"
+            ]
+          },
+          "safeTransaction": {
+            "$ref": "#/components/schemas/ZapSafeTransaction"
           }
         },
         "required": [
@@ -9996,6 +10112,90 @@
               "basis",
               "suggestedSplitBps"
             ]
+          },
+          "minimumBacking": {
+            "type": "object",
+            "properties": {
+              "sides": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "destinationSide": {
+                      "type": "integer",
+                      "enum": [
+                        0,
+                        1
+                      ]
+                    },
+                    "asset": {
+                      "type": "string"
+                    },
+                    "symbol": {
+                      "type": "string"
+                    },
+                    "minimumUsd": {
+                      "type": "number"
+                    },
+                    "estimatedBudgetUsd": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Source allocation before fees, when priced."
+                    }
+                  },
+                  "required": [
+                    "destinationSide",
+                    "asset",
+                    "symbol",
+                    "minimumUsd",
+                    "estimatedBudgetUsd"
+                  ]
+                }
+              },
+              "minimumInputUsdBeforeFees": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "sides"
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "AQUA0_BELOW_MINIMUM",
+                    "AQUA0_MINIMUM_PER_SIDE"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                },
+                "belowMinimumSides": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "enum": [
+                      0,
+                      1
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "code",
+                "message",
+                "belowMinimumSides"
+              ]
+            }
           }
         },
         "required": [
@@ -10110,6 +10310,16 @@
               "completedTxHash": {
                 "type": "string",
                 "pattern": "^0x[0-9a-fA-F]{64}$"
+              },
+              "safeBatch": {
+                "type": "boolean",
+                "default": false,
+                "description": "Use the Safe as the sender or owner. Prepare one Safe transaction for the current EVM step. Set receiverAddress explicitly for cross-chain transfers."
+              },
+              "includePending": {
+                "type": "boolean",
+                "default": false,
+                "description": "When confirming a transaction, return pending, waiting_for_finality or failed in the response. Retry only while retryable is true."
               }
             },
             "required": [
@@ -10190,6 +10400,16 @@
               "completedTxHash": {
                 "type": "string",
                 "pattern": "^0x[0-9a-fA-F]{64}$"
+              },
+              "safeBatch": {
+                "type": "boolean",
+                "default": false,
+                "description": "Use the Safe as the sender or owner. Prepare one Safe transaction for the current EVM step. Set receiverAddress explicitly for cross-chain transfers."
+              },
+              "includePending": {
+                "type": "boolean",
+                "default": false,
+                "description": "When confirming a transaction, return pending, waiting_for_finality or failed in the response. Retry only while retryable is true."
               }
             },
             "required": [
@@ -10256,6 +10476,16 @@
               "completedTxHash": {
                 "type": "string",
                 "pattern": "^0x[0-9a-fA-F]{64}$"
+              },
+              "safeBatch": {
+                "type": "boolean",
+                "default": false,
+                "description": "Use the Safe as the sender or owner. Prepare one Safe transaction for the current EVM step. Set receiverAddress explicitly for cross-chain transfers."
+              },
+              "includePending": {
+                "type": "boolean",
+                "default": false,
+                "description": "When confirming a transaction, return pending, waiting_for_finality or failed in the response. Retry only while retryable is true."
               }
             },
             "required": [
@@ -10330,6 +10560,16 @@
                 "minItems": 2,
                 "maxItems": 2,
                 "uniqueItems": true
+              },
+              "includePending": {
+                "type": "boolean",
+                "default": false,
+                "description": "When confirming a transaction, return pending, waiting_for_finality or failed in the response. Retry only while retryable is true."
+              },
+              "txHash": {
+                "type": "string",
+                "pattern": "^0x[0-9a-fA-F]{64}$",
+                "description": "On-chain transaction that executed both commitments in one Safe batch."
               }
             },
             "required": [
@@ -10337,10 +10577,21 @@
               "owner",
               "strategyId",
               "action",
-              "amounts",
-              "txHashes"
+              "amounts"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "required": [
+                  "txHashes"
+                ]
+              },
+              {
+                "required": [
+                  "txHash"
+                ]
+              }
+            ]
           },
           {
             "type": "object",
@@ -10402,6 +10653,16 @@
                 "minItems": 2,
                 "maxItems": 2,
                 "uniqueItems": true
+              },
+              "includePending": {
+                "type": "boolean",
+                "default": false,
+                "description": "When confirming a transaction, return pending, waiting_for_finality or failed in the response. Retry only while retryable is true."
+              },
+              "txHash": {
+                "type": "string",
+                "pattern": "^0x[0-9a-fA-F]{64}$",
+                "description": "On-chain transaction that executed both commitments in one Safe batch."
               }
             },
             "required": [
@@ -10410,10 +10671,21 @@
               "strategyId",
               "action",
               "amounts",
-              "previousAmounts",
-              "txHashes"
+              "previousAmounts"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "required": [
+                  "txHashes"
+                ]
+              },
+              {
+                "required": [
+                  "txHash"
+                ]
+              }
+            ]
           },
           {
             "type": "object",
@@ -10460,6 +10732,16 @@
                 "minItems": 2,
                 "maxItems": 2,
                 "uniqueItems": true
+              },
+              "includePending": {
+                "type": "boolean",
+                "default": false,
+                "description": "When confirming a transaction, return pending, waiting_for_finality or failed in the response. Retry only while retryable is true."
+              },
+              "txHash": {
+                "type": "string",
+                "pattern": "^0x[0-9a-fA-F]{64}$",
+                "description": "On-chain transaction that executed both commitments in one Safe batch."
               }
             },
             "required": [
@@ -10467,10 +10749,21 @@
               "owner",
               "strategyId",
               "action",
-              "previousAmounts",
-              "txHashes"
+              "previousAmounts"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "required": [
+                  "txHashes"
+                ]
+              },
+              {
+                "required": [
+                  "txHash"
+                ]
+              }
+            ]
           }
         ]
       },
@@ -10585,6 +10878,15 @@
               },
               "confirmation": {
                 "$ref": "#/components/schemas/LpConfirmation"
+              },
+              "safeTransaction": {
+                "$ref": "#/components/schemas/ZapSafeTransaction"
+              },
+              "fundingStatus": {
+                "type": "string",
+                "enum": [
+                  "finalized"
+                ]
               }
             },
             "required": [
@@ -10877,6 +11179,11 @@
             "maximum": 9999,
             "default": 50,
             "description": "Allowed reduction from the share preview, in basis points."
+          },
+          "safeBatch": {
+            "type": "boolean",
+            "default": false,
+            "description": "Use the Safe as the sender or owner. Prepare one Safe transaction for the current EVM step. Set receiverAddress explicitly for cross-chain transfers."
           }
         },
         "required": [
@@ -10978,6 +11285,9 @@
           "deposit": {
             "$ref": "#/components/schemas/LocalDepositCall",
             "description": "One router multicall to sign after any approvals."
+          },
+          "safeTransaction": {
+            "$ref": "#/components/schemas/ZapSafeTransaction"
           }
         },
         "required": [
@@ -11053,6 +11363,42 @@
             "required": [
               "kind",
               "provider"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "delora"
+                ]
+              },
+              "endpoint": {
+                "type": "string",
+                "enum": [
+                  "/v1/zaps/aqua0/lp/confirm"
+                ]
+              },
+              "requiredTxHashes": {
+                "type": "integer",
+                "enum": [
+                  1
+                ]
+              },
+              "field": {
+                "type": "string",
+                "enum": [
+                  "txHash"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "endpoint",
+              "requiredTxHashes",
+              "field"
             ],
             "additionalProperties": false
           }
@@ -11193,6 +11539,16 @@
           },
           "continuation": {
             "$ref": "#/components/schemas/ZapFundingProof"
+          },
+          "safeBatch": {
+            "type": "boolean",
+            "default": false,
+            "description": "Use the Safe as the sender or owner. Prepare one Safe transaction for the current EVM step. Set receiverAddress explicitly for cross-chain transfers."
+          },
+          "includePending": {
+            "type": "boolean",
+            "default": false,
+            "description": "When confirming a transaction, return pending, waiting_for_finality or failed in the response. Retry only while retryable is true."
           }
         },
         "required": [
@@ -11254,6 +11610,16 @@
           },
           "continuation": {
             "$ref": "#/components/schemas/ZapContinuation"
+          },
+          "safeBatch": {
+            "type": "boolean",
+            "default": false,
+            "description": "Use the Safe as the sender or owner. Prepare one Safe transaction for the current EVM step. Set receiverAddress explicitly for cross-chain transfers."
+          },
+          "includePending": {
+            "type": "boolean",
+            "default": false,
+            "description": "When confirming a transaction, return pending, waiting_for_finality or failed in the response. Retry only while retryable is true."
           }
         },
         "required": [
@@ -11321,6 +11687,16 @@
           },
           "continuation": {
             "$ref": "#/components/schemas/ZapFundingProof"
+          },
+          "safeBatch": {
+            "type": "boolean",
+            "default": false,
+            "description": "Use the Safe as the sender or owner. Prepare one Safe transaction for the current EVM step. Set receiverAddress explicitly for cross-chain transfers."
+          },
+          "includePending": {
+            "type": "boolean",
+            "default": false,
+            "description": "When confirming a transaction, return pending, waiting_for_finality or failed in the response. Retry only while retryable is true."
           }
         },
         "required": [
@@ -11372,6 +11748,11 @@
                 "minimum": 0,
                 "maximum": 9999,
                 "default": 50
+              },
+              "safeBatch": {
+                "type": "boolean",
+                "default": false,
+                "description": "Use the Safe as the sender or owner. Prepare one Safe transaction for the current EVM step. Set receiverAddress explicitly for cross-chain transfers."
               }
             },
             "required": [
@@ -11439,6 +11820,16 @@
               },
               "continuation": {
                 "$ref": "#/components/schemas/ZapFundingProof"
+              },
+              "safeBatch": {
+                "type": "boolean",
+                "default": false,
+                "description": "Use the Safe as the sender or owner. Prepare one Safe transaction for the current EVM step. Set receiverAddress explicitly for cross-chain transfers."
+              },
+              "includePending": {
+                "type": "boolean",
+                "default": false,
+                "description": "When confirming a transaction, return pending, waiting_for_finality or failed in the response. Retry only while retryable is true."
               }
             },
             "required": [
@@ -11644,6 +12035,15 @@
           },
           "minimumChanged": {
             "type": "boolean"
+          },
+          "safeTransaction": {
+            "$ref": "#/components/schemas/ZapSafeTransaction"
+          },
+          "fundingStatus": {
+            "type": "string",
+            "enum": [
+              "finalized"
+            ]
           }
         },
         "required": [
@@ -11713,6 +12113,9 @@
           },
           "walletSendCalls": {
             "$ref": "#/components/schemas/ZapWalletBatch"
+          },
+          "safeTransaction": {
+            "$ref": "#/components/schemas/ZapSafeTransaction"
           }
         },
         "required": [
@@ -11783,9 +12186,7 @@
           },
           "requiresDirectTransaction": {
             "type": "boolean",
-            "enum": [
-              true
-            ]
+            "description": "False for Safe execution. Submit the on-chain execution hash in continuation.txHash."
           },
           "continuation": {
             "$ref": "#/components/schemas/ZapContinuation"
@@ -11807,6 +12208,21 @@
           },
           "continuationRequest": {
             "$ref": "#/components/schemas/ZapContinuationRequest"
+          },
+          "safeTransaction": {
+            "$ref": "#/components/schemas/ZapSafeTransaction"
+          },
+          "sourceExecution": {
+            "type": "string",
+            "enum": [
+              "safe"
+            ]
+          },
+          "fundingStatus": {
+            "type": "string",
+            "enum": [
+              "finalized"
+            ]
           }
         },
         "required": [
@@ -11877,12 +12293,19 @@
           },
           "requiresDirectTransaction": {
             "type": "boolean",
-            "enum": [
-              true
-            ]
+            "description": "False for Safe execution. Submit the on-chain execution hash in continuation.txHash."
           },
           "continuation": {
             "$ref": "#/components/schemas/ZapContinuation"
+          },
+          "safeTransaction": {
+            "$ref": "#/components/schemas/ZapSafeTransaction"
+          },
+          "sourceExecution": {
+            "type": "string",
+            "enum": [
+              "safe"
+            ]
           }
         },
         "required": [
@@ -11956,12 +12379,19 @@
           },
           "requiresDirectTransaction": {
             "type": "boolean",
-            "enum": [
-              true
-            ]
+            "description": "False for Safe execution. Submit the on-chain execution hash in continuation.txHash."
           },
           "continuation": {
             "$ref": "#/components/schemas/ZapContinuation"
+          },
+          "safeTransaction": {
+            "$ref": "#/components/schemas/ZapSafeTransaction"
+          },
+          "sourceExecution": {
+            "type": "string",
+            "enum": [
+              "safe"
+            ]
           }
         },
         "required": [
@@ -12006,6 +12436,15 @@
           },
           "minimumChanged": {
             "type": "boolean"
+          },
+          "safeTransaction": {
+            "$ref": "#/components/schemas/ZapSafeTransaction"
+          },
+          "fundingStatus": {
+            "type": "string",
+            "enum": [
+              "finalized"
+            ]
           }
         },
         "required": [
@@ -12055,6 +12494,24 @@
           },
           "minimumChanged": {
             "type": "boolean"
+          },
+          "walletPreflight": {
+            "type": "string",
+            "enum": [
+              "safe"
+            ]
+          },
+          "sourceExecution": {
+            "type": "string",
+            "enum": [
+              "safe"
+            ]
+          },
+          "fundingStatus": {
+            "type": "string",
+            "enum": [
+              "finalized"
+            ]
           }
         },
         "required": [
@@ -12108,6 +12565,9 @@
             ],
             "additionalProperties": true,
             "description": "Estimated result of the next step. Use the executable calls returned for the current step."
+          },
+          "safeTransaction": {
+            "$ref": "#/components/schemas/ZapSafeTransaction"
           }
         },
         "required": [
@@ -12179,6 +12639,9 @@
             ],
             "additionalProperties": true,
             "description": "Estimated result of the next step. Use the executable calls returned for the current step."
+          },
+          "safeTransaction": {
+            "$ref": "#/components/schemas/ZapSafeTransaction"
           }
         },
         "required": [
@@ -12207,6 +12670,9 @@
           },
           "deposit": {
             "$ref": "#/components/schemas/LocalDeposit"
+          },
+          "safeTransaction": {
+            "$ref": "#/components/schemas/ZapSafeTransaction"
           }
         },
         "required": [
@@ -12265,6 +12731,9 @@
             ],
             "additionalProperties": true,
             "description": "Estimated result of the next step. Use the executable calls returned for the current step."
+          },
+          "safeTransaction": {
+            "$ref": "#/components/schemas/ZapSafeTransaction"
           }
         },
         "required": [
@@ -12786,6 +13255,205 @@
           "items"
         ],
         "additionalProperties": false
+      },
+      "ZapSafeTransaction": {
+        "description": "Propose this transaction once in Safe. Operation 0 calls the target directly. Operation 1 delegates to MultiSendCallOnly. The native value is a decimal string in base units.",
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
+          },
+          "data": {
+            "type": "string",
+            "pattern": "^0x([a-fA-F0-9]{2})*$"
+          },
+          "value": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "operation": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ]
+          }
+        },
+        "required": [
+          "to",
+          "data",
+          "value",
+          "operation"
+        ]
+      },
+      "ZapStepProgress": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "waiting_for_finality",
+              "failed"
+            ]
+          },
+          "retryable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status",
+          "retryable"
+        ],
+        "description": "The transaction is unconfirmed, mined but awaiting finality, or failed. No new calls are ready."
+      },
+      "ZapConfirmationProgress": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "waiting_for_finality",
+              "failed"
+            ]
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "chainId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "txHash": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          }
+        },
+        "required": [
+          "status",
+          "retryable",
+          "chainId",
+          "txHash"
+        ]
+      },
+      "ZapLpProgress": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "waiting_for_finality",
+              "failed"
+            ]
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "chainId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "txHashes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^0x[0-9a-fA-F]{64}$"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "uniqueItems": true
+          },
+          "sides": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "waiting_for_finality",
+                "failed",
+                "finalized"
+              ]
+            },
+            "description": "Progress in vault order."
+          }
+        },
+        "required": [
+          "status",
+          "retryable",
+          "chainId",
+          "txHashes",
+          "sides"
+        ]
+      },
+      "LpSafeConfirmed": {
+        "type": "object",
+        "properties": {
+          "chainId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1
+          },
+          "strategyId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Copy the exact strategy ID from the market. EVM IDs are decimal strings. Solana uses base58."
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "amounts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "enter",
+              "resize",
+              "exit"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "finalized"
+            ]
+          },
+          "txHash": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          },
+          "blockHash": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          }
+        },
+        "required": [
+          "chainId",
+          "owner",
+          "strategyId",
+          "position",
+          "amounts",
+          "action",
+          "status",
+          "txHash",
+          "blockHash"
+        ]
       }
     }
   }

@@ -10,4 +10,4 @@ openapi: "POST /v1/zaps/aqua0/lp/prepare"
 | `exit` | `previousAmounts` |
 | `resize` | `previousAmounts` and `amounts` |
 
-Supply ticks when setting a concentrated range. Sign EVM calls in `callSides` order. If one call already finalized, [resume the operation](/api-reference/zaps/aqua0-lp#resume-a-partial-operation). For a Solana handoff, simulate the instructions in the owner's wallet.
+Supply ticks when setting a concentrated range. Sign separate EVM calls in `callSides` order or set `safeBatch: true` to [execute them together](/api-reference/zaps/wallet-flows#execute-with-safe). If one call already finalized, [resume the operation](/api-reference/zaps/aqua0-lp#resume-a-partial-operation). For a Solana handoff, simulate the instructions in the owner's wallet.
