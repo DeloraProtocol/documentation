@@ -21,7 +21,7 @@ For Zaps, `amount` sets the source budget. Use `destinationAction.simulation.sou
 For ordinary swaps and transfers, interpret the amounts as follows.
 
 - `amount` is what the user sends, in base units, before Delora and integrator fees.
-- `inputAmount` is what the route receives after those fees are deducted from `amount`.
+- `inputAmount` is the full `amount` for `WRAPPED_NATIVE` and TRON origins. For other swaps and transfers, it excludes Delora and integrator fees.
 - `outputAmount` is the estimate to show the user. `isSimulatedAmount` is `true` when it was measured by simulating the returned transaction.
 - `minOutputAmount` is the minimum the transaction accepts. Show `outputAmount` as the expected amount, not this floor.
 
@@ -29,7 +29,7 @@ For ordinary swaps and transfers, interpret the amounts as follows.
 
 For ETH → WETH on Base, set both chain IDs to `8453`. Use `0x0000000000000000000000000000000000000000` for ETH and `0x4200000000000000000000000000000000000006` for WETH. Reverse the addresses to unwrap.
 
-Set `includeExchanges=WRAPPED_NATIVE` to request only the direct conversion. On this route, `outputAmount` equals `inputAmount` after fees. Check `exchanges[].supportedChains` for `WRAPPED_NATIVE` in [GET /v1/tools](/api-reference/endpoint/get-tools).
+Set `includeExchanges=WRAPPED_NATIVE` to request only the direct conversion. The conversion is 1:1 on the amount left after fees. For example, wrapping 0.03 ETH with a 0.15% fee returns 0.029955 WETH. Check `exchanges[].supportedChains` for `WRAPPED_NATIVE` in [GET /v1/tools](/api-reference/endpoint/get-tools).
 
 On cross-chain routes, `sourceSwapProvider=NATIVE_WRAP` or `NATIVE_UNWRAP` means the source transaction includes the conversion. Submit the returned transaction once.
 
@@ -37,7 +37,7 @@ On cross-chain routes, `sourceSwapProvider=NATIVE_WRAP` or `NATIVE_UNWRAP` means
 
 For a vault deposit, [check the required allowance](/api-reference/zaps/quickstart#4-review-and-approve-on-base) and [run preflight](/api-reference/endpoint/post-zap-simulate) first. The following instructions apply to ordinary swaps and transfers.
 
-- **EVM origin:** send `calldata.to`, `calldata.data`, and `calldata.value` from `senderAddress`. For an ERC-20 input, first approve `approvalAddress` to spend at least the full `amount`, not only `inputAmount`. See the [EVM transaction flow](/examples/transaction-flow/ethereum).
+- **EVM origin:** send `calldata.to`, `calldata.data`, and `calldata.value` from `senderAddress`. For an ERC-20 input, first approve `approvalAddress` to spend at least the full `amount`. See the [EVM transaction flow](/examples/transaction-flow/ethereum).
 - **Solana origin:** `calldata.data` is a base64-encoded serialized transaction, and `transactionSize` gives its size. See the [Solana transaction flow](/examples/transaction-flow/solana).
 
 `executionRoute` describes the route the returned transaction executes. Its token fields can differ from the request; for example, an adapter can represent a native token as `0xeeee…eeee`. When the route swaps the input before bridging it, `sourceSwapProvider` names that exchange. When it converts the bridged token on arrival, `destinationSwapProvider` identifies that conversion.

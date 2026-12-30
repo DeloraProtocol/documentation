@@ -5468,7 +5468,7 @@
           "inputAmount": {
             "type": "string",
             "example": "1000000",
-            "description": "For swaps and transfers, the input after fees. For a Zap, the Across budget or the Relay order payment plus fees. See destinationAction.simulation.sourceSpend for the simulated debit."
+            "description": "For WRAPPED_NATIVE and TRON origins, the full requested amount. For other swaps and transfers, the input after Delora and integrator fees. For a Zap, the Across budget or the Relay order payment plus fees. See destinationAction.simulation.sourceSpend for the simulated debit."
           },
           "outputAmount": {
             "type": "string",
