@@ -137,6 +137,7 @@ A `422` quote response can include `details.failures[]`. Each entry can contain 
 | `INVALID_FEE_PAYER` | Check that the Solana payer account is valid and holds enough SOL. |
 | `SIMULATION_RPC_UNAVAILABLE`, `ADAPTER_TIMEOUT` or `GAS_PRICING_UNAVAILABLE` | Retry after a delay or choose another source. |
 | `QUOTE_EXPIRED` | Request a fresh quote before signing. |
+| `TRANSACTION_BUILD_FAILED` | The adapter could not build the deposit transaction. Request a fresh quote or try another bridge. |
 | `NO_EXECUTABLE_ROUTE` or `SIMULATION_REJECTED` | Check the token, vault, amount and provider filters. |
 
 ## Transaction Tracking errors

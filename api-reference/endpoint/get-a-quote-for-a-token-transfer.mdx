@@ -25,6 +25,14 @@ For ordinary swaps and transfers, interpret the amounts as follows.
 - `outputAmount` is the estimate to show the user. `isSimulatedAmount` is `true` when it was measured by simulating the returned transaction.
 - `minOutputAmount` is the minimum the transaction accepts. Show `outputAmount` as the expected amount, not this floor.
 
+## Wrap or unwrap a native token
+
+For ETH → WETH on Base, set both chain IDs to `8453`. Use `0x0000000000000000000000000000000000000000` for ETH and `0x4200000000000000000000000000000000000006` for WETH. Reverse the addresses to unwrap.
+
+Set `includeExchanges=WRAPPED_NATIVE` to request only the direct conversion. On this route, `outputAmount` equals `inputAmount` after fees. Check `exchanges[].supportedChains` for `WRAPPED_NATIVE` in [GET /v1/tools](/api-reference/endpoint/get-tools).
+
+On cross-chain routes, `sourceSwapProvider=NATIVE_WRAP` or `NATIVE_UNWRAP` means the source transaction includes the conversion. Submit the returned transaction once.
+
 ## Execute the quote
 
 For a vault deposit, [check the required allowance](/api-reference/zaps/quickstart#4-review-and-approve-on-base) and [run preflight](/api-reference/endpoint/post-zap-simulate) first. The following instructions apply to ordinary swaps and transfers.
