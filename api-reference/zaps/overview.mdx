@@ -38,6 +38,12 @@ For ERC-4626 deposits, format each amount with the decimals of the token it repr
 
 For `sourceSpendMode=exact`, show `sourceSpend` as the debit. The wallet keeps `unspentInputAmount`. For `upTo`, show `simulation.sourceSpend` as an estimate and `maxSourceSpend` as the cap. Reserve gas separately.
 
+### ETH and WETH deposits
+
+Set `originCurrency` to the asset in the wallet. If the route requires a [wrap or unwrap](/api-reference/endpoint/get-a-quote-for-a-token-transfer#wrap-or-unwrap-a-native-token), the source transaction handles it.
+
+For Relay quotes, read `chainId`, `currency` and `recipient` from each entry in `destinationAction.refunds`. A WETH deposit can be refunded in ETH or a settlement token.
+
 ### Slippage and selection
 
 Default slippage is 0.5%. `slippageMode=auto` overrides `slippage`. Use the returned minimum because a source swap can consume part of the tolerance.

@@ -170,7 +170,7 @@
             "name": "includeExchanges",
             "required": false,
             "in": "query",
-            "description": "Comma-separated exchange adapter keys from `/v1/tools` to include, for example `KYBERSWAP,OKX`. Only exchange-capable or multi-capability adapters are valid.",
+            "description": "Comma-separated exchange adapter keys from `/v1/tools`, for example `KYBERSWAP,OKX`. Use `WRAPPED_NATIVE` for a direct same-chain wrap or unwrap.",
             "schema": {
               "example": "KYBERSWAP,OKX",
               "type": "string"
@@ -5468,7 +5468,7 @@
           "inputAmount": {
             "type": "string",
             "example": "1000000",
-            "description": "For swaps and transfers, the input after fees. For a Zap, the Across budget or the Relay order payment plus fees. See destinationAction.simulation.sourceSpend for the simulated debit."
+            "description": "For WRAPPED_NATIVE and TRON origins, the full requested amount. For other swaps and transfers, the input after Delora and integrator fees. For a Zap, the Across budget or the Relay order payment plus fees. See destinationAction.simulation.sourceSpend for the simulated debit."
           },
           "outputAmount": {
             "type": "string",
@@ -5527,7 +5527,7 @@
           "sourceSwapProvider": {
             "type": "string",
             "example": "KYBERSWAP",
-            "description": "Exchange that swaps the input token on the origin chain before the bridge or intent leg, when the route includes such a swap."
+            "description": "Exchange used before bridging, or NATIVE_WRAP or NATIVE_UNWRAP for a conversion included in the source transaction."
           },
           "destinationSwapProvider": {
             "type": "string",
@@ -7584,6 +7584,7 @@
           },
           "refunds": {
             "type": "array",
+            "description": "Possible refunds by chain, currency and recipient. Relay may refund a WETH deposit in ETH or a settlement token.",
             "items": {
               "$ref": "#/components/schemas/ZapTransfer"
             }
